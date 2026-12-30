@@ -1,0 +1,10 @@
+import { game } from './game.js';
+import { eng } from './core/engine.js';
+import { player } from './player/player.js';
+import { exam } from './ui/exam.js';
+import { input } from './player/input.js';
+import { save } from './core/save.js';
+import { tweens } from './core/util.js';
+window.EW = { game, eng, player, exam, input, save, tweens };
+const go = async d => { try { await Promise.all(['16px "SC Title"', '16px "SC Body"', '700 16px "SC Body"', '16px "SC Sans"', '700 16px "SC Sans"', '16px "SC Pen"'].map(f => document.fonts.load(f, '가나다'))); } catch (e) { } game.init(d); };
+const h = window.claude?.hot; h?.ready ? h.ready(go) : go(h?.data);

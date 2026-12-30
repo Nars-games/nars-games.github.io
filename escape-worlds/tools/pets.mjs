@@ -1,0 +1,2 @@
+// 숨은 친구가 방마다 정말 눌리는지: TH=hanok node tools/pets.mjs
+import { bot } from './bot.mjs'; const B = await bot({}); for (const i of [0, 1, 2, 3, 4]) { await B.start(i); const L = await B.ev(() => EW.game.stage.ents.filter(e => e.id.startsWith('h:')).map(e => e.id)); for (const id of L) { try { await B.tap(id); } catch { } } console.log('방 ' + (i + 1), L.join(), !!(await B.s()).sparrow); } console.log('실패', B.fails.length, B.fails.join('\n'), '콘솔', B.p.errs.length, B.p.errs.join('\n')); await B.p.done();

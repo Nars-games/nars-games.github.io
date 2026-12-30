@@ -1,0 +1,4 @@
+import { bot } from './bot.mjs'; const B = await bot(); await B.start(3);
+console.log(await B.ev(async()=>{const st=EW.game.stage,P=EW.player;P.walkTo(-1.1,1.3);await settle(6);aimAt('f:shadow');const e=st.ents.find(x=>x.id=='f:shadow');const V=e.hit.position.constructor;const s=EW.eng.toScreen(e.hit.getWorldPosition(new V()),{});const E=EW.eng;const r=st.pick(s.x,s.y,true);
+const rc=st._rc;rc.setFromCamera(E.ndc(s.x,s.y),E.cam);rc.layers.set(0);const b=rc.intersectObjects(st.blockers(),false).slice(0,4).map(h=>[h.distance.toFixed(2),Object.keys(st.kit.M).find(k=>st.kit.M[k]===h.object.material),h.point.toArray().map(v=>v.toFixed(2)).join()]);rc.layers.set(1);const h=rc.intersectObjects(st.ents.map(e=>e.hit),false).slice(0,5).map(h=>[h.distance.toFixed(2),h.object.userData.ent.id,st.vis(h.object)]);
+return JSON.stringify({pos:[P.x,P.z,P.yaw],s,r:r&&r.id,el:document.elementFromPoint(s.x,s.y)?.id,b,h,can:st.can(e)})})); await B.p.done();

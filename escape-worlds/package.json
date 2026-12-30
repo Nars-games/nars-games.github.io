@@ -1,0 +1,19 @@
+{
+  "name": "escape-worlds",
+  "version": "1.2.0",
+  "private": true,
+  "description": "웹 3D 방탈출 게임 (가칭 ESCAPE WORLDS)",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node tools/walk.mjs && TH=bookstore node tools/walk.mjs && TH=hanok node tools/walk.mjs",
+    "serve": "python3 -m http.server 8080 --directory dist"
+  },
+  "dependencies": {
+    "esbuild": "^0.28.2",
+    "three": "~0.180.0"
+  },
+  "devDependencies": {
+    "@sparticuz/chromium": "^158.0.1",
+    "playwright-core": "^1.66.1"
+  }
+}
