@@ -1,6 +1,6 @@
 {
   "name": "escape-worlds",
-  "version": "1.5.0",
+  "version": "1.5.1",
   "private": true,
   "description": "웹 3D 방탈출 게임 「방문객: 사라진 사람들의 방」",
   "scripts": {

@@ -3,6 +3,7 @@ import { ic } from './icons.js';
 import { save } from '../core/save.js';
 import { sfx, setSound } from '../core/audio.js';
 import { LANGS, lang } from '../text/index.js';
+import { POLICY } from '../text/policy.js';
 import { items } from '../themes/index.js';
 import { eng } from '../core/engine.js';
 
@@ -49,7 +50,9 @@ export function makeUI(game) {
   const setRows = () => { const o = save.d.opt, tg = (k, l) => `<label class="set"><span>${l}</span><button role="switch" aria-checked="${!!o[k]}" data-k="${k}"><i></i></button></label>`; return `<div class="set"><span>${U.lang}</span><div class="seg langs" role="group"></div></div>` + tg('sound', U.sound) + tg('dots', U.dots) + tg('stick', U.stick) + tg('calm', U.calm) + `<div class="set"><span>${U.sens}</span><div class="seg">${[.65, 1, 1.5].map((v, i) => `<button data-s="${v}" class="${o.sens === v ? 'on' : ''}">${U.sensV[i]}</button>`).join('')}</div></div>`; };
   const bindSet = b => { ui.langs(b.querySelector('.langs')); b.querySelectorAll('[data-k]').forEach(x => x.onclick = () => { const k = x.dataset.k, v = save.d.opt[k] = !save.d.opt[k]; x.setAttribute('aria-checked', v); if (k === 'sound') setSound(v); sfx.switch(); save.put(); ui.focus(game.stage && game.stage.at); }); b.querySelectorAll('[data-s]').forEach(x => x.onclick = () => { save.d.opt.sens = +x.dataset.s; b.querySelectorAll('[data-s]').forEach(y => y.classList.toggle('on', y === x)); sfx.tap(); save.put(); }); };
   ui.menu = () => { const b = ui.open('panel menu', `<h2>${U.menu}</h2>${setRows()}<div class="col"><button class="btn" data-a="go" data-main>${U.resumeGame}</button><button class="btn ghost" data-a="stages">${U.toStages}</button><button class="btn ghost" data-a="re">${U.restart}</button></div>`); bindSet(b); b.querySelector('[data-a=go]').onclick = () => { sfx.tap(); ui.close(); }; b.querySelector('[data-a=stages]').onclick = () => { sfx.tap(); ui.close(); game.leave('stages'); }; b.querySelector('[data-a=re]').onclick = () => { sfx.tap(); ui.ask(U.restartAsk, U.yes, () => game.restart()); }; };
-  ui.settings = () => { const b = ui.open('panel menu', `<h2>${U.settings}</h2>${setRows()}<div class="col"><button class="btn ghost warn">${U.wipe}</button></div>`); bindSet(b); b.querySelector('.warn').onclick = () => { sfx.tap(); ui.ask(U.wipeAsk, U.wipeYes, () => game.wipe()); }; };
+  ui.settings = () => { const b = ui.open('panel menu', `<h2>${U.settings}</h2>${setRows()}<div class="col"><button class="btn ghost" data-a="policy">${U.policy}</button><button class="btn ghost warn">${U.wipe}</button></div>`); bindSet(b); b.querySelector('.warn').onclick = () => { sfx.tap(); ui.ask(U.wipeAsk, U.wipeYes, () => game.wipe()); }; b.querySelector('[data-a=policy]').onclick = () => { sfx.tap(); ui.policy(); }; };
+  // 닫으면 설정으로 돌아간다
+  ui.policy = () => { const P = POLICY[lang]; const b = ui.open('panel policy', `<h2>${P.title}</h2><p>${P.meta}</p>` + P.items.map(([h, p]) => `<h3>${h}</h3><p>${p}</p>`).join('') + `<div class="col"><button class="btn ghost">${U.close}</button></div>`, { onclose: () => ui.settings() }); b.querySelector('.btn').onclick = () => { sfx.tap(); ui.close(); }; };
   ui.ask = (q, yes, fn) => { const b = ui.open('panel ask', `<p>${q}</p><div class="col"><button class="btn warn">${yes}</button><button class="btn ghost" data-main>${U.no}</button></div>`); const [y, n] = b.querySelectorAll('.btn'); y.onclick = () => { sfx.tap(); ui.close(); fn(); }; n.onclick = () => { sfx.tap(); ui.close(); }; };
 
   /* 이야기 자막 */

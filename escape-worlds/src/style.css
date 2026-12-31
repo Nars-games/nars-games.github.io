@@ -63,6 +63,7 @@ svg{width:24px;height:24px;display:block}
 #sheet-in{position:relative;width:min(100%,440px);max-height:100%;overflow-y:auto;overscroll-behavior:contain;border-radius:22px}
 #sheet .x{position:absolute;top:8px;right:8px;width:44px;height:44px;display:grid;place-items:center;border-radius:12px}
 .panel #sheet-in{background:var(--pan);padding:24px 22px 22px}.panel h2{font-size:27px;margin:0 44px 14px 0}.panel h2 small{font:500 16px "SC Sans",sans-serif;color:var(--dim);margin-left:10px}.panel p{margin:0 0 16px}.dim{color:var(--dim)}
+.policy h2{font-size:23px;line-height:1.35}.policy h3{font-size:16px;margin:18px 0 4px}.policy p{font-size:15px;line-height:1.65;margin:0;color:var(--dim);overflow-wrap:anywhere;user-select:text;-webkit-user-select:text}.policy .col{margin-top:22px}
 .col{display:grid;gap:10px;margin-top:18px}.row{margin-top:16px}.row:empty{display:none}
 .hint ol{list-style:none;margin:0;padding:0;display:grid;gap:10px}.hint li{background:var(--pan2);border-radius:14px;padding:12px 15px}.hint li b{display:block;color:var(--hot);font-size:14px}
 .set{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:50px}.set button[role=switch]{width:56px;height:32px;border-radius:99px;background:#4b4257;position:relative;flex:none}.set button i{position:absolute;left:4px;top:4px;width:24px;height:24px;border-radius:50%;background:#fff;transition:.16s}.set button[aria-checked=true]{background:var(--hot)}.set button[aria-checked=true] i{left:28px}
