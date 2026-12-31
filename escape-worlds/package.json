@@ -1,8 +1,8 @@
 {
   "name": "escape-worlds",
-  "version": "1.4.0",
+  "version": "1.4.1",
   "private": true,
-  "description": "웹 3D 방탈출 게임 (가칭 ESCAPE WORLDS)",
+  "description": "웹 3D 방탈출 게임 「방문객: 사라진 사람들의 방」",
   "scripts": {
     "build": "node build.mjs",
     "test": "node tools/walk.mjs && TH=bookstore node tools/walk.mjs && TH=hanok node tools/walk.mjs && TH=station node tools/walk.mjs && TH=gallery node tools/walk.mjs",
