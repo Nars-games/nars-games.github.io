@@ -1,4 +1,5 @@
 // 2번 방: 시계 작업대. 확대경, 뻐꾸기시계, 추시계 세 개, 규칙을 찾아 맞추는 다섯 번째 시계
+import { pick } from '../../text/index.js';
 import { THREE, G } from '../../stage/stage.js';
 import { FONT, text, canvas } from '../../core/kit.js';
 import { TAU, ease, tween, rad } from '../../core/util.js';
@@ -57,7 +58,7 @@ export default {
     /* 확대경 */
     const fr = st.part(null, [-.52, .935, -1.83]); fr.torus(.078, .01, { m: 'metal', c: C.brass, r: [A, 0, 0], seg: 44 }); fr.box(.09, .014, .02, { m: 'metal', c: C.brass, p: [.12, 0, 0], b: .004 }); fr.cyl(.016, .013, .1, { m: 'wood', c: C.wine, r: [0, 0, A], p: [.21, 0, 0], b: .004 }); for (let i = 0; i < 3; i++) fr.ball(.009, { m: 'metal', c: C.steel, p: [Math.cos(i * TAU / 3 + 1) * .078, -.004, Math.sin(i * TAU / 3 + 1) * .078] }); fr.end();
     const gl = st.part(fr); gl.end(); const big = canvas(1480, 1000, (x, w, h) => plan(x, w, h, true)); let L = null;
-    const mount = () => { L = lens(st, { id: 'lensGlass', o: fr, r: .07, w: PW, h: PH, base: [-.52, .935, -1.83], hidden: big, zoom: 1.3, f: 'bench', get: () => s.lp, put: v => { s.lp = v; }, perPx: () => 2 * Math.tan(rad(eng.cam.fov / 2)) * eng.cam.position.distanceTo(fr.o.position) / eng.h, moved: (x, z) => { if (!s.lens && st.built && Math.hypot(x - .29 * PW, z - .31 * PH) < .045) { st.game.jot('lensNote', true); st.solve('lens').then(() => st.say('「가게 문을 여는 시각에만 운다. 아홉 시 반.」', 5000)); } } }); };
+    const mount = () => { L = lens(st, { id: 'lensGlass', o: fr, r: .07, w: PW, h: PH, base: [-.52, .935, -1.83], hidden: big, zoom: 1.3, f: 'bench', get: () => s.lp, put: v => { s.lp = v; }, perPx: () => 2 * Math.tan(rad(eng.cam.fov / 2)) * eng.cam.position.distanceTo(fr.o.position) / eng.h, moved: (x, z) => { if (!s.lens && st.built && Math.hypot(x - .29 * PW, z - .31 * PH) < .045) { st.game.jot('lensNote', true); st.solve('lens').then(() => st.say(pick('「가게 문을 여는 시각에만 운다. 아홉 시 반.」', '“It sings only when the shop opens. Half past nine.”'), 5000)); } } }); };
     fr.o.position.set(-.52 + s.lp[0], .935, -1.83 + s.lp[1]); st.ent({ id: 'frame', o: fr, f: 'bench', when: () => !s.glass, size: [.4, .06, .22], c: [.06, 0, 0], tap: () => { if (st.sel === 'lens') { st.take('lens'); st.flag('glass'); } else st.say(T.frameEmpty); }, use: id => id === 'lens' ? (st.take('lens'), st.flag('glass'), true) : false });
     st.when('glass', async a => { mount(); if (a) { sfx.glass(); st.say(T.lensOn, 5000); } });
     st.ent({ id: 'plan', o: null, f: 'bench', size: [PW, .01, PH], c: [-.52, .922, -1.83], tap: () => st.say(s.glass ? T.lensOn : T.plan) });

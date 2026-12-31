@@ -1,4 +1,5 @@
 // 모형 만들기 도구: 모양을 모아 재질별로 한 덩어리로 합치고(그리기 횟수를 줄임), 구석 그늘(AO)을 미리 구워 둔다
+import { tr } from '../text/index.js';
 import * as THREE from 'three';
 import { rng, clamp, lerp } from './util.js';
 
@@ -79,8 +80,12 @@ export function texOf(c, { repeat, srgb = true, mip = true } = {}) {
   if (repeat) { t.wrapS = t.wrapT = THREE.RepeatWrapping; } if (!mip) { t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; }
   return t;
 }
-export function text(x, s, px, py, size, { font = FONT.body, color = '#2a1d14', align = 'center', base = 'middle', weight = '', max, rot = 0, sp = 0 } = {}) {
-  x.save(); x.translate(px, py); x.rotate(rot); x.font = `${weight} ${size}px ${font}, serif`; x.fillStyle = color; x.textAlign = align; x.textBaseline = base; if (sp) x.letterSpacing = sp + 'px'; x.fillText(s, 0, 0, max); x.restore();
+// 영어일 때는 signs.js로 바꾸고, 한글이 차지하던 너비(또는 fit, max)를 넘으면 글자를 줄인다
+export function text(x, s, px, py, size, { fit, tall, font = FONT.body, color = '#2a1d14', align = 'center', base = 'middle', weight = '', max, rot = 0, sp = 0 } = {}) {
+  x.save(); x.translate(px, py); x.rotate(rot); x.font = `${weight} ${size}px ${font}, serif`; x.fillStyle = color; x.textAlign = align; x.textBaseline = base; if (sp) x.letterSpacing = sp + 'px';
+  const e = tr(s), lim = fit || (e !== s ? max || x.measureText(s).width * ([0, 2.4, 1.6][s.length] || 1.2) : 0);
+  if (lim) { const w = x.measureText(e).width; if (w > lim) { size *= lim / w; if (sp) x.letterSpacing = sp * lim / w + 'px'; x.font = `${weight} ${size}px ${font}, serif`; } }
+  if (tall) x.scale(1, tall); x.fillText(e, 0, 0, max); x.restore();
 }
 export function speckle(x, w, h, n, colors, r = 1.4, seed = 5, a = .1) {
   const R = rng(seed); x.save(); for (let i = 0; i < n; i++) { x.globalAlpha = a * R(); x.fillStyle = colors[Math.floor(R() * colors.length)]; x.beginPath(); x.arc(R() * w, R() * h, r * (.3 + R()), 0, 7); x.fill(); } x.restore();

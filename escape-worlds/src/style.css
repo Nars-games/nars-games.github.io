@@ -18,6 +18,8 @@ svg{width:24px;height:24px;display:block}
 #home .art::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(21,18,26,.35),rgba(21,18,26,0) 30%,rgba(21,18,26,.72) 62%,#15121a 92%)}
 #home .hc{position:absolute;inset:auto 0 0;margin:auto;max-width:480px;padding:0 24px calc(28px + var(--sb))}
 #home h1{font-size:clamp(50px,15.5vw,76px);line-height:.94;letter-spacing:.01em;text-shadow:0 3px 26px rgba(0,0,0,.5)}
+#home-l{position:absolute;top:calc(16px + var(--st));right:calc(16px + var(--sr));background:rgba(37,32,45,.8);z-index:1}
+:lang(en) body,body:lang(en){word-break:normal;overflow-wrap:break-word}:lang(en) #home h1{font-size:clamp(38px,12.2vw,62px);line-height:1}:lang(en) .paper.letter p{line-height:1.35}
 #home h1 small{display:block;margin-top:16px;font-size:.36em;line-height:1.2;color:#ffd9b0}
 #home p{margin:14px 0 22px;color:#e6dfe9;font-size:16px;text-shadow:0 1px 8px rgba(0,0,0,.6)}
 #home-b{display:grid;grid-template-columns:1fr 1fr;gap:10px}#home-b .btn:first-child{grid-column:1/-1}#home-b .btn:nth-child(2):nth-last-child(3){grid-column:1/-1}

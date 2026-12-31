@@ -11,23 +11,25 @@ import { makeUI, fmt } from './ui/ui.js';
 import { ic } from './ui/icons.js';
 import { exam, shootThumbs } from './ui/exam.js';
 import { THEMES } from './themes/index.js';
-import text from './text/ko.js';
+import { text, lang, setText, guess } from './text/index.js';
 
 const $ = i => document.getElementById(i), frames = n => new Promise(r => { const f = () => n-- > 0 ? requestAnimationFrame(f) : r(); f(); });
 export const game = {
-  text, theme: null, i: 0, stage: null, rec: null,
+  get text() { return text; }, theme: null, i: 0, stage: null, rec: null,
   get themeText() { return text[this.theme.id]; },
   init(saved) {
-    save.load(saved); sound.on = save.d.opt.sound; this.ui = makeUI(this); exam.game = this;
+    save.load(saved); setText(save.d.opt.lang || guess()); sound.on = save.d.opt.sound; this.ui = makeUI(this); exam.game = this;
     try { eng.init($('cv')); } catch (e) { $('home').hidden = true; $('nogl').hidden = false; $('nogl').textContent = text.ui.noWebgl; return; }
     initInput($('cv'), this); player.onFocus = f => this.ui.focus(f); eng.onFrame.push(dt => player.tick(dt)); eng.onFrame.push(dt => { if (this.rec && !this.ui.modal) this.rec.t = (this.rec.t || 0) + dt; }); eng.onRestore = () => { if (this.stage) this.play(this.i); };
     document.addEventListener('visibilitychange', () => { eng.paused = document.hidden; pauseAudio(document.hidden); this.store(true); }); addEventListener('pagehide', () => this.store(true));
-    for (const b of document.querySelectorAll('.bk')) { b.innerHTML = ic.back; b.setAttribute('aria-label', text.ui.back); b.onclick = () => { sfx.tap(); this[b.dataset.to](); }; }
+    for (const b of document.querySelectorAll('.bk')) { b.innerHTML = ic.back; b.onclick = () => { sfx.tap(); this[b.dataset.to](); }; }
     this.home(); window.claude?.hot?.snapshot?.(() => save.d);
   },
+  // 언어를 바꾸면 단추와 물건 그림을 새로 만들고, 방 안이었으면 그 자리에서 방을 다시 짓는다
+  setLang(l) { if (l === lang || this.loading) return; save.d.opt.lang = l; setText(l); this.ui.hush(); this.ui.close(); exam.reset(); this.ui = makeUI(this); if (this.stage) { this.store(true); this.play(this.i); } else this.home(); save.put(); },
   /* 화면 */
   home() {
-    const U = text.ui, th = THEMES.find(q => q.id === save.d.last && save.d.themes[q.id]?.cur != null) || THEMES.find(q => save.d.themes[q.id]?.cur != null), t = th && save.d.themes[th.id], on = !!t; this.ui.show('home'); $('home-t').textContent = U.tag; const b = $('home-b'); b.innerHTML = '';
+    const U = text.ui, th = THEMES.find(q => q.id === save.d.last && save.d.themes[q.id]?.cur != null) || THEMES.find(q => save.d.themes[q.id]?.cur != null), t = th && save.d.themes[th.id], on = !!t; this.ui.show('home'); $('home-n').innerHTML = `${U.brand}<small>${U.sub}</small>`; this.ui.langs($('home-l')); $('home-t').textContent = U.tag; const b = $('home-b'); b.innerHTML = '';
     const add = (l, c, f) => { const x = document.createElement('button'); x.className = 'btn ' + c; x.textContent = l; x.onclick = () => { initAudio(); sfx.tap(); f(); }; b.append(x); };
     if (on) add(`${U.resume}`, '', () => { this.theme = th; this.play(t.cur); }); add(U.themes, on ? 'ghost' : '', () => this.themes()); add(U.records, 'ghost', () => this.records()); add(U.settings, 'ghost', () => this.ui.settings());
   },
@@ -38,7 +40,7 @@ export const game = {
   },
   stages() {
     const U = text.ui, th = this.theme, d = save.theme(th.id), w = $('stages-l'); this.ui.show('stages'); $('stages-h').textContent = text.themes[th.id].name; w.innerHTML = '';
-    th.stages.forEach((s, i) => { const r = d.stages[i] || {}, open = i < d.open, a = document.createElement('button'); a.className = 'st' + (open ? '' : ' lock') + (r.done ? ' done' : ''); a.disabled = !open; a.innerHTML = `<img alt="" src="${window.ART?.[th.art + (i + 1)] || ''}"><span class="n">${i + 1}</span><span class="in"><b></b><i></i></span><span class="mk">${open ? (r.done ? ic.check : '') : ic.lock}${r.sparrow ? ic[th.pet] : ''}</span>`; a.querySelector('b').textContent = text.themes[th.id].stages[i]; a.querySelector('i').textContent = !open ? U.locked : r.best ? `${U.best} ${fmt(r.best, U)}` : r.t ? `${U.time} ${fmt(r.t, U)}` : ''; a.onclick = () => { initAudio(); sfx.tap(); this.play(i); }; w.append(a); });
+    th.stages.forEach((s, i) => { const r = d.stages[i] || {}, open = i < d.open, a = document.createElement('button'); a.className = 'st' + (open ? '' : ' lock') + (r.done ? ' done' : ''); a.disabled = !open; a.innerHTML = `<img alt="" src="${window.ART?.[th.art + (i + 1) + (lang === 'en' ? 'en' : '')] || window.ART?.[th.art + (i + 1)] || ''}"><span class="n">${i + 1}</span><span class="in"><b></b><i></i></span><span class="mk">${open ? (r.done ? ic.check : '') : ic.lock}${r.sparrow ? ic[th.pet] : ''}</span>`; a.querySelector('b').textContent = text.themes[th.id].stages[i]; a.querySelector('i').textContent = !open ? U.locked : r.best ? `${U.best} ${fmt(r.best, U)}` : r.t ? `${U.time} ${fmt(r.t, U)}` : ''; a.onclick = () => { initAudio(); sfx.tap(); this.play(i); }; w.append(a); });
   },
   records() {
     const U = text.ui, S = save.d.stat, sp = Object.values(save.d.themes).reduce((n, t) => n + Object.values(t.stages).filter(s => s.sparrow).length, 0); this.ui.show('records'); $('records-h').textContent = U.records;
@@ -48,7 +50,7 @@ export const game = {
   /* 플레이 */
   async play(i, fresh) {
     if (this.loading) return; this.loading = true; const th = this.theme, d = save.theme(th.id), r = d.stages[i] ||= {}; if (fresh || !r.s) Object.assign(r, { s: {}, inv: [...(th.stages[i].carry || [])], t: 0, h: 0, hl: {} }); this.i = i; this.rec = null; d.cur = i; save.d.last = th.id; save.put();
-    this.ui.show('play'); const V = $('veil'); V.querySelector('b').textContent = text.themes[th.id].stages[i]; V.querySelector('i').textContent = `${i + 1}${text.ui.room}`; V.className = 'on now'; this.ui.focus(null); await frames(3); try { await document.fonts.ready; } catch (e) { }
+    this.ui.show('play'); const V = $('veil'); V.querySelector('b').textContent = text.themes[th.id].stages[i]; V.querySelector('i').textContent = text.ui.room.replace('{n}', i + 1); V.className = 'on now'; this.ui.focus(null); await frames(3); try { await document.fonts.ready; } catch (e) { }
     this.ui.lens(null); if (this.stage) { this.stage.dispose(); this.stage = null; eng.stage = null; } input.exam = null; eng.over = null;
     { const ids = Object.keys(th.items).filter(k => !this.ui.thumbs[k]); if (ids.length) await shootThumbs(this.ui.thumbs, ids); }
     const st = new Stage(this, th.stages[i], this.themeText['s' + (i + 1)], { s: r.s, inv: r.inv }); this.stage = st; eng.stage = st; const first = !Object.keys(r.s).length; if (first && th.stages[i].init) Object.assign(r.s, JSON.parse(JSON.stringify(th.stages[i].init)));

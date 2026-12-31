@@ -1,6 +1,6 @@
 // 가방에 들어가는 물건의 모양. 크기는 실제 크기(미터)이고 가방 그림과 살펴보기 화면이 함께 쓴다
 import { C, handShape, emblem } from './parts.js';
-import { G, canvas } from '../../core/kit.js';
+import { G, canvas, text, FONT } from '../../core/kit.js';
 import { TAU } from '../../core/util.js';
 const A = Math.PI / 2, brass = { m: 'metal', c: C.brass }, cop = { m: 'metal', c: C.copper };
 export const gearDef = { gS: { r: .06, n: 12, c: C.copper }, gM: { r: .09, n: 18, c: C.brass }, gL: { r: .13, n: 26, c: 0xc9b08a } };
@@ -13,7 +13,7 @@ export function wingModel(P) { for (let i = 0; i < 6; i++) P.box(.075 - i * .007
 export function heartModel(P) { P.cyl(.024, .024, .02, { ...brass, r: [A, 0, 0], seg: 28 }); P.ext(G.gear(10, .013, .005, .003, 0), .005, { ...cop, p: [0, 0, .012], b: .0006 }); P.ball(.006, { m: 'glow', c: 0xff6a5c, p: [0, 0, .015] }); for (let i = 0; i < 4; i++) P.cyl(.003, .003, .026, { ...brass, r: [A, 0, 0], p: [Math.cos(i * A + .78) * .02, Math.sin(i * A + .78) * .02, 0], seg: 8 }); }
 // size: 살펴볼 때 화면에 담을 크기, rot: 처음 각도
 export const items = {
-  box: { size: .24, rot: [.5, -.6, 0], make(P) { P.box(.16, .09, .11, { m: 'wood', c: C.oak, b: .006 }); for (const s of [-1, 1]) P.box(.012, .094, .114, { ...brass, p: [s * .055, 0, 0], b: .002 }); P.paint(.07, .05, (x, w, h) => { x.fillStyle = '#5a3524'; x.fillRect(0, 0, w, h); x.fillStyle = '#e8c48a'; x.font = `700 ${h * .5}px "SC Title"`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('뒤집어', w / 2, h / 2); }, { p: [0, .0455, 0], r: [-A, 0, 0], px: 2200 }); }, extra(P) { P.box(.074, .006, .07, { m: 'wood', c: C.walnut, p: [0, -.046, 0], b: .002 }); P.ball(.006, { ...brass, p: [.022, -.05, 0] }); } },
+  box: { size: .24, rot: [.5, -.6, 0], make(P) { P.box(.16, .09, .11, { m: 'wood', c: C.oak, b: .006 }); for (const s of [-1, 1]) P.box(.012, .094, .114, { ...brass, p: [s * .055, 0, 0], b: .002 }); P.paint(.07, .05, (x, w, h) => { x.fillStyle = '#5a3524'; x.fillRect(0, 0, w, h); text(x, '뒤집어', w / 2, h / 2, h * .5, { fit: w * .8, font: FONT.title, weight: 700, color: '#e8c48a' }); }, { p: [0, .0455, 0], r: [-A, 0, 0], px: 2200 }); }, extra(P) { P.box(.074, .006, .07, { m: 'wood', c: C.walnut, p: [0, -.046, 0], b: .002 }); P.ball(.006, { ...brass, p: [.022, -.05, 0] }); } },
   key1: { size: .15, rot: [0, .5, -.4], make: P => keyModel(P) }, crank: { size: .2, rot: [.3, -.5, .3], make: P => P.pose([-.05, 0, 0], null, crankModel) },
   lens: { size: .2, rot: [.3, .4, 0], make(P) { P.torus(.07, .009, { ...brass, seg: 40 }); P.disc(.069, { m: 'glass', c: 0xcfe8ff }); P.disc(.069, { m: 'glass', c: 0xffffff, p: [0, 0, .004] }); P.box(.02, .02, .012, { ...brass, p: [0, .082, 0] }); } },
   hands: { size: .3, rot: [0, -.25, .5], make(P) { P.ext(handShape(.115, .017), .005, { m: 'satin', c: 0x4a3f52, p: [-.03, -.05, 0], r: [0, 0, .35], b: .001 }); P.ext(handShape(.18, .012), .005, { m: 'satin', c: 0x4a3f52, p: [.02, -.07, .008], r: [0, 0, -.12], b: .001 }); P.cyl(.01, .01, .014, { ...brass, r: [A, 0, 0], p: [-.03, -.05, 0] }); P.cyl(.01, .01, .014, { ...brass, r: [A, 0, 0], p: [.02, -.07, .008] }); } },

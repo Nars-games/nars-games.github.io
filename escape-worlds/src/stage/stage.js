@@ -87,7 +87,7 @@ export class Stage {
 
   /* ── 가방 ── */
   has(id) { return this.inv.includes(id); }
-  give(id) { if (this.has(id)) return; this.inv.push(id); this.store(); sfx.pick(); this.game.ui.inv(id); this.say(this.game.text.items[id][2] || this.game.text.items[id][0] + ' 획득'); }
+  give(id) { if (this.has(id)) return; this.inv.push(id); this.store(); sfx.pick(); this.game.ui.inv(id); this.say(this.game.text.items[id][2] || this.game.text.ui.got.replace('{n}', this.game.text.items[id][0])); }
   take(id) { const i = this.inv.indexOf(id); if (i >= 0) this.inv.splice(i, 1); if (this.sel === id) this.sel = null; this.store(); this.game.ui.inv(); }
   // 집을 수 있는 물건
   pickable(id, o, e = {}) { const k = 'got_' + id, obj = o.o || o; if (this.s[k]) { obj.visible = false; return; } const x = this.ent({ o, pri: 1, ...e, id: 'i:' + id, when: () => !this.s[k] && (!e.when || e.when()), tap: () => { this.set(k, 1); obj.visible = false; this.dirty = true; if (e.note) this.note(e.note); else this.give(id); e.then && e.then(); } }); return x; }
