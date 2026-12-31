@@ -85,6 +85,5 @@ export const game = {
     $('veil').querySelector('b').textContent = ''; $('veil').querySelector('i').textContent = ''; $('veil').className = 'on'; sfx.big(); if (i === n - 1 && !this.skipStory) await this.ui.story(this.themeText.ending); else await wait(.6); this.clearing = false; res.go = () => i < n - 1 ? this.play(i + 1, true) : this.leave('home'); this.ui.clear(res);
   }
 };
-const SOON = [
-  '<svg viewBox="0 0 200 120" preserveAspectRatio="xMidYMid slice"><path d="M0 0h200v120H0z" fill="#e2dde6"/><path d="M0 96h200v24H0z" fill="#8d7f9c"/><path d="M58 18h84v62H58z" fill="#2b2440"/><path d="M64 24h72v50H64z" fill="#ef6f5e"/><path d="M64 74l26-30 16 16 10-10 20 24z" fill="#fbd9c4"/><circle cx="120" cy="38" r="7" fill="#fff"/><path d="M92 74l8-20 8 20 6 46H86z" fill="#c9b6d8"/></svg>'
+const SOON = [ // 준비 중인 테마의 그림. text.themes.soon과 같은 순서
 ];

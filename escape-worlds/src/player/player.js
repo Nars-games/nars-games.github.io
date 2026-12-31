@@ -15,8 +15,8 @@ export const player = {
     const F = this.focus; if (!F) return { p: [this.x, this.y + this.eye, this.z], yaw: this.yaw, pitch: this.pitch, fov: this.standFov() };
     const fov = 42, asp = eng.w / eng.h, tv = Math.tan(rad(fov / 2)), at = typeof F.at === 'function' ? F.at() : F.at, padV = clamp(1 - 170 / eng.h, .55, .86);
     const d = Math.max(F.h / 2 / (tv * padV), F.w / 2 / (tv * asp * .94)) * this.zoom, a = rad(F.yaw || 0) + this.oy, b = clamp(rad(F.pitch || 0) + this.op, -1.5, 1.5);
-    const dd = Math.min(d, F.max || 99), sh = F.h * .02;
-    return { p: [at[0] + Math.sin(a) * Math.cos(b) * dd, at[1] + Math.sin(b) * dd - sh, at[2] + Math.cos(a) * Math.cos(b) * dd], yaw: a, pitch: -b, fov: d > dd ? 2 * Math.atan(tv * d / dd) * 180 / Math.PI : fov };
+    const dd = F.d || Math.min(d, F.max || 99), sh = F.h * .02;
+    return { p: [at[0] + Math.sin(a) * Math.cos(b) * dd, at[1] + Math.sin(b) * dd - sh, at[2] + Math.cos(a) * Math.cos(b) * dd], yaw: a, pitch: -b, fov: F.d || d > dd ? 2 * Math.atan(tv * d / dd) * 180 / Math.PI : fov };
   },
   go(F, quick) { this.from = this.now(); this.stack.push(F); this.start(quick); sfx.zoom(); F.enter && F.enter(); },
   back() { if (!this.stack.length) return false; this.from = this.now(); const F = this.stack.pop(); F.exit && F.exit(); this.start(); sfx.zoom(); return true; },
