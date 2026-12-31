@@ -63,6 +63,8 @@ export const game = {
   leave(to) { this.store(true); this.drop(); this[to](); },
   drop() { stopAmbient(); this.ui.lens(null); if (exam.id) exam.close(); this.rec = null; if (this.stage) { this.stage.dispose(); this.stage = null; eng.stage = null; } eng.renderer.clear(); },
   store(now) { if (this.rec && this.stage) this.rec.at = [player.x, player.z, player.yaw * 180 / Math.PI, player.pitch * 180 / Math.PI, player.y]; save.put(); },
+  // 안드로이드 뒤로 단추. 처리했으면 true, 첫 화면이라 앱을 내려도 되면 false
+  hwBack() { if (this.loading) return true; if (exam.id || this.ui.modal || this.stage) { this.escape(); return true; } const b = document.querySelector('.screen:not([hidden]) .bk'); if (b) { b.click(); return true; } return false; },
   goBack() { if (exam.id) return exam.close(); if (this.stage && !this.stage.busy) player.back(); },
   escape() { if (exam.id) return exam.close(); if (this.ui.modal && !this.ui.sticky) return this.ui.close(); if (this.stage && player.focus) return player.back(); if (this.stage && !this.ui.modal) this.ui.menu(); },
   view(id) { const st = this.stage; if (!st) return; st.view = st.view === id ? null : id; this.ui.lens(st.view && this.theme.items[st.view].view); this.ui.inv(); },

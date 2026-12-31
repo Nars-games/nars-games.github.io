@@ -1,0 +1,29 @@
+plugins { id 'com.android.application' }
+
+// 올리기용 열쇠: android/keystore.properties (공개 저장소이므로 절대 커밋하지 않는다)
+def keys = new Properties(), keyFile = rootProject.file('keystore.properties')
+if (keyFile.exists()) keyFile.withInputStream { keys.load(it) }
+
+android {
+    namespace 'com.narsgames.vanished'
+    compileSdk 36
+    defaultConfig {
+        applicationId 'com.narsgames.vanished'
+        minSdk 26
+        targetSdk 36
+        versionCode 1
+        versionName '1.5.0'
+    }
+    signingConfigs {
+        if (keyFile.exists()) upload {
+            storeFile file(keys.storeFile); storePassword keys.storePassword; keyAlias keys.keyAlias; keyPassword keys.keyPassword
+        }
+    }
+    buildTypes { release { signingConfig signingConfigs.findByName('upload'); minifyEnabled true; proguardFiles getDefaultProguardFile('proguard-android-optimize.txt') } }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_11; targetCompatibility JavaVersion.VERSION_11 }
+    sourceSets.main.assets.srcDirs = [layout.buildDirectory.dir('game')]
+}
+
+// 웹 게임 한 파일을 그대로 앱에 넣는다
+def game = tasks.register('copyGame', Copy) { from '../../dist/index.html'; into layout.buildDirectory.dir('game') }
+tasks.named('preBuild') { dependsOn game }

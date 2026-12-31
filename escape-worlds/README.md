@@ -75,6 +75,12 @@
 - `OLD=옛판.html node tools/oldsave.mjs` 옛 판에서 하던 저장이 이어지는지
 - `node tools/look.mjs 방번호 자리나보기 ...` 원하는 곳 찍기, `node tools/side.mjs 방번호 보기 옆,위 ...` 가까이 본 채로 돌려 보기, `node tools/pets.mjs` 숨은 친구 찾기, `node tools/ui.mjs` 메뉴 화면, `node tools/lensshot.mjs` 렌즈 화면
 
+## 안드로이드 앱
+- `android` 게임 한 파일을 WebView로 보여 주는 앱(`com.narsgames.vanished`, 최소 안드로이드 8, 대상 API 36). 권한을 쓰지 않고 인터넷 없이 돌아간다. 저장은 WebView의 `file://` 자리에 남으므로 주소 방식을 바꾸면 하던 저장이 사라진다.
+- 빌드: `node build.mjs` 다음 `cd android && gradle bundleRelease`. 자바 17 이상, 그레이들 8.14, 안드로이드 SDK 36이 필요하다. 올릴 때마다 `android/app/build.gradle`의 `versionCode`를 1씩 올린다.
+- 올리기용 열쇠와 `android/keystore.properties`(`storeFile`, `storePassword`, `keyAlias`, `keyPassword`)는 사용자가 따로 보관한다. 공개 저장소라서 절대 커밋하지 않는다.
+- 뒤로 단추는 `game.hwBack()`이 처리한다. 스토어 글과 콘솔 답은 `store/listing.md`, 그림은 `node tools/store.mjs icon|feature|shots`로 만든다. 개인정보처리방침은 저장소 맨 위 `vanished/index.html`.
+
 ## 지금까지 정한 것
 - 사용자가 고른 것: 웹 3D로 계속 만든다. 한국어와 영어 중에 고를 수 있게 한다. 테마는 다양할수록 좋다. 고서점까지 만들고 그 뒤는 클로드에서 이어 간다. 세 번째 테마는 기획서 순서대로 한옥을 만들었다.
 - 사용자의 기획서에서 온 것: 자유롭게 걷다가 퍼즐 앞에서는 가까운 고정 시점으로 바뀐다. 한 테마는 방 5개, 퍼즐 15~20개. 앞방에서 얻은 단서를 마지막 방에서 함께 쓴다. 3D라서 되는 퍼즐을 넣고 번호 맞추기를 되풀이하지 않는다.
