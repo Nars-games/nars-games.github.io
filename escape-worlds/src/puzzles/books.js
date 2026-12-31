@@ -23,6 +23,7 @@ export function swapRow(st, d) {
     };
     const h = d.h[i] ?? d.h; st.ent({ id: d.id + i, o, size: [d.w[i], h, d.d + .02], c: [0, h / 2, .01], f: d.f, when: d.when, drag, silent: true, tap: () => tap(i) });
   });
+  if (d.f) st.tickAdd(() => { if (sel !== null && ![].concat(d.f).includes(st.at)) { sel = null; lay(); } }); // 자리를 떠나면 든 것을 내려놓는다
   return { P, get ord() { return ord; }, put(o, a = .5) { ord = [...o]; sel = null; const x = xs(ord); return Promise.all(ord.map(i => to(i, x[i], base, a))); } };
 }
 // 앞뒤로 뒤집는 책. 값은 0(책등이 앞) 또는 1(책배가 앞)

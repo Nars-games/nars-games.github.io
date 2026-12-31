@@ -100,6 +100,13 @@ export const sfx = {
   pluck(f, t = 0, v = .16) { tone(f, { t, d: 1.5, v, type: 'triangle', to: f * .985, wet: .5 }); tone(f * 2.01, { t, d: .6, v: v * .35, wet: .4 }); noise({ t, d: .03, v: v * .5, f: f * 6, q: 2, wet: .1 }); },
   pluckBus(f, t, v, bus) { tone(f, { t, d: 2.4, v, type: 'triangle', to: f * .985, wet: .7, bus }); tone(f * 2.01, { t, d: .9, v: v * .3, wet: .6, bus }); },
   shutter() { noise({ d: .03, v: .3, f: 3200, q: 2 }); noise({ t: .07, d: .04, v: .26, f: 1800, q: 2 }); noise({ t: .02, d: .5, v: .16, f: 1200, to: 300, q: .6 }); },
+  // 우주정거장
+  robot() { [880, 1320, 1100, 1760].forEach((f, i) => tone(f, { t: i * .09, d: .11, v: .06, type: 'triangle', to: f * 1.12, wet: .25 })); },
+  servo() { tone(210, { d: .32, v: .05, type: 'sawtooth', to: 330, a: .03, wet: .1 }); noise({ d: .3, v: .06, f: 1500, to: 2200, q: 3, a: .03 }); },
+  air() { noise({ d: 1.1, v: .15, f: 3600, to: 1100, q: .6, a: .05, wet: .3 }); },
+  puff() { noise({ d: .28, v: .14, f: 2400, to: 900, q: .7, a: .01, wet: .15 }); },
+  bubble() { for (let i = 0; i < 5; i++) tone(320 + i * 70, { t: i * .07, d: .09, v: .1, to: 640 + i * 110, wet: .3 }); },
+  radio() { noise({ d: .5, v: .06, f: 1800, q: 1.5, a: .05 }); [0, .16, .32].forEach(t => tone(1420, { t: .1 + t, d: .08, v: .05, type: 'square', wet: .15 })); },
   chord(a, v = .1) { a.forEach((f, i) => felt(f, i * .13, v)); }
 };
 

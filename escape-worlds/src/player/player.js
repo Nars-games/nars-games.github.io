@@ -51,9 +51,9 @@ export const player = {
     }
     this.apply(dt);
   },
-  apply() {
+  apply(dt = 0) {
     const c = eng.cam, a = this.pose(); let q = a;
     if (this.k < 1 && this.from) { const e = ease.io(this.k), f = this.from, y = shortest(f.yaw, a.yaw); q = { p: [0, 1, 2].map(i => lerp(f.p[i], a.p[i], e)), yaw: lerp(f.yaw, y, e), pitch: lerp(f.pitch, a.pitch, e), fov: lerp(f.fov, a.fov, e) }; }
-    c.position.set(...q.p); if (!this.focus && this.k >= 1) c.position.y += Math.sin(this.bob) * .012; c.rotation.set(q.pitch, q.yaw, 0); if (Math.abs(c.fov - q.fov) > .01) { c.fov = q.fov; c.updateProjectionMatrix(); } c.updateMatrixWorld();
+    c.position.set(...q.p); const zg = eng.stage?.zerog && !this.focus && this.k >= 1 && !save.d.opt.calm; if (zg) { this.fl = (this.fl || 0) + dt; c.position.y += Math.sin(this.fl * .7) * .022; } else if (!this.focus && this.k >= 1 && !eng.stage?.zerog) c.position.y += Math.sin(this.bob) * .012; c.rotation.set(q.pitch, q.yaw, zg ? Math.sin(this.fl * .43) * .012 : 0); if (Math.abs(c.fov - q.fov) > .01) { c.fov = q.fov; c.updateProjectionMatrix(); } c.updateMatrixWorld();
   }
 };

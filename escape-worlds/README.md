@@ -1,4 +1,4 @@
-# ESCAPE WORLDS (가칭) v1.2
+# ESCAPE WORLDS (가칭) v1.3
 
 테마를 골라 들어가는 웹 3D 방탈출 게임. three.js로 만들고 `dist/index.html` 한 파일로 묶는다. 이 파일만 있으면 브라우저에서 열린다.
 
@@ -7,6 +7,7 @@
 | 시계장인의 공방 (`clockmaker`) | 5 | 19 | 황동 참새 |
 | 잠겨버린 고서점 (`bookstore`) | 5 | 20 | 책방 고양이 |
 | 사라진 한옥 (`hanok`) | 5 | 19 | 복두꺼비 |
+| 무중력 우주정거장 (`station`) | 5 | 17 | 물곰 인형 |
 
 지금 올라가 있는 페이지(만든 사람만 볼 수 있음): https://claude.ai/artifact/Cjmc9zjXTt1vfon65BahQP
 고칠 때는 새 페이지를 만들지 말고 이 페이지에 새 판으로 올린다. 하던 게임은 브라우저 저장소에 있어서, 페이지가 바뀌면 이어 할 수 없다.
@@ -28,7 +29,7 @@
 - `src/themes/common.js` 벽, 바닥, 문틀처럼 어느 테마든 쓰는 것
 - `src/themes/<테마>` 테마마다 `index.js`(방 목록), `parts.js`(색과 소품), `items.js`(가방 물건), `r1.js`~`r5.js`(방)
 - `src/themes/index.js` 게임에 들어가는 테마 목록과 순서
-- `src/text/ko.js`, `src/text/ko-bookstore.js`, `src/text/ko-hanok.js` 화면에 나오는 모든 글자
+- `src/text/ko.js`, `src/text/ko-bookstore.js`, `src/text/ko-hanok.js`, `src/text/ko-station.js` 화면에 나오는 모든 글자
 - `src/ui`, `src/style.css`, `src/index.template.html` 메뉴와 화면
 - `art` 게임 안을 찍은 표지 그림, `fonts` 송명, 고운바탕, IBM Plex Sans KR, 나눔손글씨 펜(모두 OFL)
 - `tools` 점검과 사진 찍기
@@ -38,13 +39,14 @@
 2. `src/themes/index.js`의 `THEMES`에 더한다. 물건 이름은 모든 테마를 통틀어 겹치면 안 된다.
 3. `src/text/ko-새이름.js`에 글을 쓰고 `ko.js`에서 불러온다(`ko-bookstore.js`를 넣은 줄을 따라 하면 된다). `soon` 목록에서 그 테마를 빼고, `src/game.js`의 `SOON` 그림도 같은 순서로 하나 뺀다.
 4. 방 그림: `tools/art.mjs`의 `V`에 자리를 적고 `node tools/art.mjs 이름들`.
-5. 풀이 순서를 `tools/walk-b.mjs`, `tools/walk-h.mjs`처럼 적어 두면 자동으로 깨 볼 수 있다.
+5. 풀이 순서를 `tools/walk-b.mjs`, `tools/walk-h.mjs`처럼 적고 `tools/routes.mjs`에 한 줄을 더하면 자동으로 깨 볼 수 있다.
 
 방 파일(`r*.js`)의 모양
 - `init` 처음 상태, `start` 서는 자리 `[x, z, 방향, 고개, 높이]`, `carry` 처음부터 가진 물건, `keep` 다음 방 수첩에도 남는 쪽지, `notes` 이 방의 쪽지, `sound` 배경 소리
 - `steps`와 글 파일의 `hints`는 이름이 같아야 하고, 그 이름은 `st.solve('이름')`과도 같아야 한다. 힌트는 아직 안 풀린 첫 단계의 것이 나온다.
 - `st.focus` 가까이 보기, `st.ent` 만질 수 있는 것, `st.pickable` 줍기, `st.when('이름', 함수)` 풀린 뒤의 모습. 이어 하기 때 `when`은 움직임 없이 끝 모습으로 바로 불리므로, 풀린 뒤 달라지는 것은 모두 `when` 안에 넣는다.
 - 저장에는 `st.s`의 값만 남는다. 이미 나간 방의 `init` 이름을 바꾸면 하던 저장이 깨진다.
+- 중력이 없는 방은 `st.zerog = true`를 쓴다. 둥실 떠 있는 물건은 `station/parts.js`의 `drift`, 방을 통째로 굴리는 법은 `station/r2.js`에 있다.
 - 층이 있는 방은 `st.floor(x, z)`와 `st.route`를 쓴다(`bookstore/r4.js`).
 - 특수 렌즈로만 보이는 그림은 `ink()`로 그린다(`puzzles/optics.js`).
 
@@ -55,7 +57,7 @@
 - 방 하나는 그리기 60번, 삼각형 13만 개 아래로 지켰다(`node tools/perf.mjs`).
 
 ## 점검
-`npm install`에 들어 있는 브라우저를 쓴다(리눅스용). 맥이나 윈도우에서는 `tools/lib.mjs`의 `executablePath`를 설치된 크롬으로 바꾼다. 사진을 모으는 도구에는 파이썬 `pillow`가 필요하다. 앞에 `TH=bookstore`를 붙이면 고서점, `TH=hanok`을 붙이면 한옥, 없으면 시계장인의 공방이다.
+`npm install`에 들어 있는 브라우저를 쓴다(리눅스용). 맥이나 윈도우에서는 `tools/lib.mjs`의 `executablePath`를 설치된 크롬으로 바꾼다. 사진을 모으는 도구에는 파이썬 `pillow`가 필요하다. 앞에 `TH=bookstore`를 붙이면 고서점, `TH=hanok`을 붙이면 한옥, `TH=station`을 붙이면 우주정거장, 없으면 시계장인의 공방이다.
 - `node tools/walk.mjs [0~4] [--reload] [--mk=횟수,번호]` 끝까지 깨 보기, 중간마다 껐다 켜기, 먼저 마구 누르기
 - `node tools/flow.mjs A|B|C` 첫 화면부터 다음 방까지, 결말, 힌트 단추로 풀기
 - `OLD=옛판.html node tools/oldsave.mjs` 옛 판에서 하던 저장이 이어지는지
@@ -67,13 +69,14 @@
 - 만들며 정해 사용자에게 알린 것: 상점, 광고, 결제는 아직 넣지 않는다. 우선 한국어만. 안드로이드 앱은 나중에 이 웹 게임을 감싸서 만든다. 기획서에 붙은 사진은 다른 게임의 그림이라 쓰지 않고, 그림과 모형과 소리는 모두 새로 만든다. 책 제목과 이야기도 지어낸 것이다.
 
 ## 다음 차례
-기획서의 순서로는 무중력 우주정거장, 수상한 미술관이다. 테마 고르기 화면에 「준비 중」으로 보인다.
+기획서의 순서로는 수상한 미술관이다. 테마 고르기 화면에 「준비 중」으로 보인다.
 
 ## 아직 남은 것
 - 실제 폰에서 속도, 손맛, 소리를 확인하지 못했다. 컴퓨터 안의 폰 크기 화면으로만 봤다.
 - 이름. ARVI VR의 게임 이름과 거의 같아서 앱으로 내기 전에 새로 정해야 한다.
 
 ## 바뀐 것
+- v1.3 무중력 우주정거장 테마(도킹실, 생활관, 온실, 로봇 작업실, 전망실), 떠다니는 움직임, 줄 세우기 퍼즐에서 자리를 떠나면 든 것을 내려놓음
 - v1.2 사라진 한옥 테마(마당, 사랑방, 부엌, 대청, 안방), 옛 놀이 퍼즐, 가야금풍 배경 소리
 - v1.1 고서점 테마, 특수 렌즈, 두 층을 오가는 방, 테마별 표지와 숨은 친구, 이어 하기가 마지막에 하던 테마로 감
 - v1.0 첫 판, 시계장인의 공방

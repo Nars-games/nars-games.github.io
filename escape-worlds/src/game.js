@@ -86,6 +86,5 @@ export const game = {
   }
 };
 const SOON = [
-  '<svg viewBox="0 0 200 120" preserveAspectRatio="xMidYMid slice"><path d="M0 0h200v120H0z" fill="#101a3c"/><circle cx="150" cy="150" r="80" fill="#3f7fd0"/><circle cx="150" cy="150" r="80" fill="none" stroke="#9fd0ff" stroke-width="3"/><g fill="#e8edf5"><rect x="62" y="44" width="54" height="22" rx="8"/><rect x="82" y="30" width="14" height="50" rx="4"/></g><g fill="#5a86d8"><path d="M14 40h40v30H14zM124 40h40v30h-40z"/></g><g fill="#fff"><circle cx="24" cy="18" r="1.500"/><circle cx="180" cy="22" r="1.800"/><circle cx="120" cy="14" r="1.200"/><circle cx="40" cy="98" r="1.500"/></g></svg>',
   '<svg viewBox="0 0 200 120" preserveAspectRatio="xMidYMid slice"><path d="M0 0h200v120H0z" fill="#e2dde6"/><path d="M0 96h200v24H0z" fill="#8d7f9c"/><path d="M58 18h84v62H58z" fill="#2b2440"/><path d="M64 24h72v50H64z" fill="#ef6f5e"/><path d="M64 74l26-30 16 16 10-10 20 24z" fill="#fbd9c4"/><circle cx="120" cy="38" r="7" fill="#fff"/><path d="M92 74l8-20 8 20 6 46H86z" fill="#c9b6d8"/></svg>'
 ];
