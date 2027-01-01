@@ -177,17 +177,17 @@ function setStage(len,th){
 function resize(){
   const w=cvs.clientWidth,h=cvs.clientHeight;if(!w||!h||!R3)return;
   R3.setPixelRatio(Math.min([1,1.3,2][Q],devicePixelRatio||1));R3.setSize(w,h,false);camera.aspect=w/h;
-  viewW=Math.max((homeView?10.4:w>h?15:10.4),(homeView?6.9:6.7)*camera.aspect);camera.updateProjectionMatrix();
+  viewW=TK?Math.max(6.9,5.6*camera.aspect):Math.max((homeView?10.4:w>h?15:10.4),(homeView?6.9:6.7)*camera.aspect);camera.updateProjectionMatrix();
 }
 const t13=Math.tan(13*Math.PI/180)*2;
 function placeCamera(dt){
   const h=viewW/camera.aspect,D=h/t13,L=worldLen/U;let cx;
-  if(homeView)cx=3.95+(calm?0:Math.sin(clock*.25)*.35);
+  if(TK)cx=4.65;else if(homeView)cx=3.95+(calm?0:Math.sin(clock*.25)*.35);
   else{
     if(camAuto&&G){const f=Math.max(BASEX,...G.units.filter(u=>u.side>0&&u.hp>0).map(u=>u.x))/U;cam+=(f-viewW*.42-cam)*Math.min(1,dt*2.6)}
     const lo=-1.6,hi=L+3.1-viewW;cam=hi<lo?(lo+hi)/2:Math.max(lo,Math.min(hi,cam));cx=cam+viewW/2;
   }
-  const sh=G&&G.shake&&!calm?G.shake*.35:0,ty=h*(homeView?.33:.3),el=.16;
+  const sh=G&&G.shake&&!calm?G.shake*.35:0,ty=h*(TK?(camera.aspect<1?.2:cvs.clientHeight<440?.1:.17):homeView?.33:.3),el=.16;
   camera.position.set(cx+Math.sin(clock*71)*sh*.5,ty+D*Math.sin(el)+Math.sin(clock*83)*sh*.5,D*Math.cos(el));camera.rotation.set(-el,0,0);
   const sx=Math.round(cx*4)/4;sun.position.set(sx-6,13,10);sun.target.position.set(sx,0,-1);
 }

@@ -9,7 +9,7 @@ const upCost=(k,lv)=>Math.round(UPBASE[k==='base'?k:ALLIES[k].rar]*Math.pow(lv,1
 /* ───────── 저장 ───────── */
 const KEY='bunsik-wars-1', $=id=>document.getElementById(id);
 const fresh=()=>({clear:0,coins:0,lv:{base:1,...Object.fromEntries(KEYS.map(k=>[k,1]))},mute:false,
-  own:{tteok:0,mandu:0},deck:['tteok','mandu'],tix:10,pity:0});
+  own:{tteok:0,mandu:0},deck:['tteok','mandu'],tix:10,pity:0,story:0});
 let save=fresh();
 try{const s=JSON.parse(localStorage.getItem(KEY));if(s){save={...save,...s,lv:{...save.lv,...s.lv}};
   if(!s.own){for(const k of KEYS)if(ALLIES[k].open<=save.clear)save.own[k]=0;save.deck=Object.keys(save.own).slice(0,SLOTS);save.tix=10+save.clear*3} // 뽑기 이전 기록 이어받기
@@ -41,11 +41,11 @@ let G=null,seen={};
 const events=[];            // 규칙 → 화면으로 보내는 연출 신호
 const emit=e=>{if(events.length<200)events.push(e)};
 const walletRate=()=>14+8*G.wl, walletMax=()=>250+300*(G.wl-1), walletCost=()=>60+70*(G.wl-1);
-function start(i){
-  const s=STAGES[i],b=Math.round(1000*grow(save.lv.base));
-  G={i,s,t:0,money:100+i*25,wl:Math.min(6,1+(i/8|0)),cd:{},charge:0,units:[],shake:0,over:0,
+function start(i,st){ // st가 있으면 스토리 전투: 편성과 세기가 정해져 있다
+  const s=st||STAGES[i],cl=st?st.pw:grow(save.lv.base),b=Math.round(1000*cl);
+  G={i,s,cl,deck:st?st.deck:save.deck,t:0,money:st?250:100+i*25,wl:st?2:Math.min(6,1+(i/8|0)),cd:{},charge:0,units:[],shake:0,over:0,
     base:{1:{hp:b,max:b,hit:0},[-1]:{hp:s.hp,max:s.hp,hit:0}},
-    sp:s.sp.map(([type,first,every,mult,below=1])=>({type,every,mult,below,next:first,armed:below>=1}))};
+    sp:s.sp.map(([type,first,every,mult,below=1])=>({type,every,mult:mult*(s.dif||1),below,next:first,armed:below>=1}))};
   events.length=0;seen={};onStart();
 }
 function addUnit(type,side,mult,o){
@@ -54,8 +54,8 @@ function addUnit(type,side,mult,o){
 }
 function spawn(k){
   const d=ALLIES[k];
-  if(!G||G.over||paused||!unlocked(k)||G.money<d.cost||G.cd[k]>0||G.units.filter(u=>u.side>0).length>=MAXUNITS)return false;
-  G.money-=d.cost;G.cd[k]=d.cd;addUnit(k,1,power(k));sfx.spawn();return true;
+  if(!G||G.over||paused||!(G.s.deck||unlocked(k))||G.money<d.cost||G.cd[k]>0||G.units.filter(u=>u.side>0).length>=MAXUNITS)return false;
+  G.money-=d.cost;G.cd[k]=d.cd;addUnit(k,1,G.s.pw||power(k));sfx.spawn();return true;
 }
 function upWallet(){
   if(!G||G.over||paused||G.wl>=MAXW||G.money<walletCost())return false;
@@ -64,7 +64,7 @@ function upWallet(){
 function fireCannon(){
   if(!G||G.over||paused||G.charge<CANNON_CD)return false;
   G.charge=0;G.shake=.5;sfx.boom();emit({k:'wave',x:BASEX,t:0,d:.8});
-  for(const u of G.units)if(u.side<0){hurt(u,60*grow(save.lv.base));if(u.hp>0)knock(u,70)}
+  for(const u of G.units)if(u.side<0){hurt(u,60*G.cl);if(u.hp>0)knock(u,70)}
   return true;
 }
 function knock(u,dist){u.st='kb';u.tm=.4;u.kbv=dist/.4}
@@ -72,7 +72,7 @@ function hurt(u,n){
   if(u.hp<=0)return;
   u.hp-=n*(1-(u.d.armor||0))/(u.side>0?heat():u.d.rage&&u.hp<u.max*.5?1.6:1);u.hit=.12;
   if(u.hp<=0&&u.d.revive&&!u.back){u.back=1;u.hp=u.max*.5;u.kbLeft=1;knock(u,60);emit({k:'txt',s:'부활!',c:'#d8ccff',plain:1,x:u.x,y:55});return}
-  if(u.hp<=0){u.st='dead';u.tm=.35;if(u.side<0){const gn=u.mini?Math.round(u.d.gain*.25):u.d.gain;
+  if(u.hp<=0){u.st='dead';u.tm=.35;if(u.side<0){if(u.d.boss)G.slain=1;const gn=u.mini?Math.round(u.d.gain*.25):u.d.gain;
     if(u.d.split&&!u.mini)for(const q of [-16,16])addUnit(u.type,-1,u.mult*.35,{mini:1,x:Math.max(BASEX,Math.min(G.s.len-BASEX,u.x+q)),row:Math.max(0,Math.min(16,u.row+q/4))});
     if(u.d.boom){G.shake=Math.max(G.shake,.25);sfx.boom();emit({k:'pow',x:u.x,y:30,r:32,c:'#ff7a2e'});for(const a of G.units)if(a.side>0&&a.hp>0&&Math.abs(a.x-u.x)<75)hurt(a,u.atk*1.8)}
     G.money=Math.min(walletMax(),G.money+gn);emit({k:'txt',s:'+'+gn,x:u.x,y:70*u.d.size,t:0,d:.9})}return}
@@ -103,7 +103,7 @@ function strike(u){
       if(f.slow&&Math.random()<f.slow[0])e.slow=Math.max(e.slow,f.slow[1]*B);
       if(f.stun&&Math.random()<f.stun[0]){e.stun=Math.max(e.stun,f.stun[1]*B);if(e.st==='wind')e.st='walk'}
       if(f.push&&!e.d.boss&&Math.random()<f.push)knock(e,90)}}
-    else{const b=G.base[-u.side];b.hp=Math.max(0,b.hp-n);b.hit=.12}
+    else{const b=G.base[-u.side];b.hp=Math.max(u.side>0&&(G.s.goal?.[0]||'base')!=='base'?1:0,b.hp-n);b.hit=.12}
     emit({k:'pow',x:x+(Math.random()-.5)*16,y:25+Math.random()*20,t:0,d:.22,r:u.d.area?20:13});
   }
   if(f.heal)for(const a of G.units)if(a.side===u.side&&a.hp>0&&a.hp<a.max&&Math.abs(a.x-u.x)<170){a.hp=Math.min(a.max,a.hp+f.heal*u.mult);emit({k:'heal',x:a.x})}
@@ -145,10 +145,11 @@ function step(dt){
   }
   G.units=G.units.filter(u=>{if(u.st==='dead'&&u.tm<=0){emit({k:'soul',x:u.x,t:0,d:1.1});return false}return true});
   for(const s of [1,-1])G.base[s].hit=Math.max(0,G.base[s].hit-dt);
-  if(eb.hp<=0)finish(true);else if(G.base[1].hp<=0)finish(false);
+  const go=G.s.goal;if(eb.hp<=0||go&&(go[0]==='hold'?G.t>=go[1]:go[0]==='boss'&&G.slain))finish(true);else if(G.base[1].hp<=0)finish(false);
 }
 function finish(win){
   G.over=win?1:-1;
+  if(G.s.deck){win?sfx.win():sfx.lose();if(win)for(const u of G.units)if(u.side<0&&u.hp>0)u.hp=0,u.st='dead',u.tm=.35;finishStory(win);return}
   const first=win&&G.i===save.clear,opened=first?KEYS.filter(k=>ALLIES[k].open===save.clear+1):[];
   const coin=win?(first?G.s.win*2:G.s.win):Math.round(G.s.win*.25*(1-G.base[-1].hp/G.base[-1].max));
   save.coins+=coin;if(first){save.clear++;save.tix+=3;opened.forEach(gain)}store();

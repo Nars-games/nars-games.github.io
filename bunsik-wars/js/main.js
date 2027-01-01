@@ -5,14 +5,14 @@ const setText=(el,t)=>{if(el.textContent!==t)el.textContent=t};
 function onStart(){
   cam=-2;camAuto=true;paused=false;homeView=false;document.body.className='battle';
   $('over').hidden=true;$('banner').hidden=true;$('pause').classList.remove('on');setText($('sname'),G.s.name);
-  buildDeck();setStage(G.s.len,themeOf(G.i));resize();
+  buildDeck();$('goal').hidden=$('say').hidden=true;setStage(G.s.len,themeOf(G.s.at??G.i));resize();
 }
 function goHome(){
   G=null;paused=false;homeView=true;chap=-1;events.length=0;document.body.className='home';$('over').hidden=true;$('banner').hidden=true;
   setStage(900,THEMES[0]);homeCast();renderHome();resize();
 }
 function buildDeck(){
-  deck=[];$('deck').style.setProperty('--n',save.deck.length);$('deck').replaceChildren(...[...save.deck].map((k,i)=>{
+  deck=[];$('deck').style.setProperty('--n',G.deck.length);$('deck').replaceChildren(...[...G.deck].map((k,i)=>{
     const d=ALLIES[k],b=document.createElement('button');b.className='unit';b.style.setProperty('--c',RARC[d.rar]);
     b.innerHTML=`<u>${d.rar}</u>${pic(k)}<span>${d.cost}</span><i></i>`;
     b.setAttribute('aria-label',`${d.name} ${d.cost}원 내보내기, ${i+1}번 키`);b.title=d.name;b.onclick=()=>spawn(k);deck.push([k,b,b.lastChild]);return b}));
@@ -46,6 +46,8 @@ function renderHome(){
   if(tab==='stage'){
     const cur=Math.min(CHAPS.length-1,save.clear/8|0);if(chap<0)chap=cur;
     const nav=document.createElement('nav');nav.append(...CHAPS.map((n,c)=>{const b=document.createElement('button');b.textContent=c+1+'장';b.setAttribute('aria-pressed',c===chap);b.setAttribute('aria-label',`${c+1}장 ${n}`);b.onclick=()=>{chap=c;renderHome()};return b}));
+    const sb=document.createElement('button');sb.className='st';sb.innerHTML=`스토리 · 잊혀진 떡 <small>${save.story} / ${STORY.length}</small>`;sb.setAttribute('aria-pressed',chap==='story');sb.onclick=()=>{chap='story';renderHome()};nav.prepend(sb);
+    if(chap==='story'){storyList(nav);return}
     const h=document.createElement('h2');h.textContent=CHAPS[chap];
     $('p-stage').replaceChildren(nav,h,...STAGES.slice(chap*8,chap*8+8).map((s,j)=>{const i=chap*8+j,b=document.createElement('button'),th=themeOf(i),st=i<save.clear?'done':i===save.clear?'next':'lock';b.className='stage '+st;b.disabled=st==='lock';
       b.innerHTML=`<em style="background:${th.wall}">${i+1}</em><b>${s.name}</b><span>${st==='done'?'클리어 · 동전 '+s.win:st==='next'?`동전 ${s.win*2} · 뽑기권 3`:'잠김'}</span><p>${s.sp.map(([t])=>pic(t)).join('')}</p>`;b.onclick=()=>start(i);return b}));
@@ -88,8 +90,8 @@ $('p-team').onclick=e=>{const k=e.target.closest('[data-k]')?.dataset.k;if(k)det
 $('auto').onclick=autoDeck;$('g1').onclick=()=>startDraw(1);$('g10').onclick=()=>startDraw(10);$('skip').onclick=e=>{e.stopPropagation();if(D)endDraw()};
 $('view').addEventListener('click',tapDraw);
 $('reset').onclick=()=>dialog('처음부터 할까요?','스테이지, 강화, 뽑은 캐릭터가 모두 지워져요.',[['그대로 두기',()=>{$('over').hidden=true},1],['모두 지우기',()=>{save=fresh();store();muteLabel();closeDlg();renderHome();homeCast()}]]);
-addEventListener('keydown',e=>{if(D&&(e.key===' '||e.key==='Enter')){e.preventDefault();tapDraw();return}if(!G||G.over||e.repeat)return;const n=+e.key,k=e.key.toLowerCase();
-  if(n>=1&&n<=SLOTS&&save.deck[n-1])spawn(save.deck[n-1]);else if(k==='q')upWallet();else if(k==='w')fireCannon();else if(k==='escape')pause(!paused)});
+addEventListener('keydown',e=>{if(TK){if((e.key===' '||e.key==='Enter')&&e.target!==$('tskip')){e.preventDefault();if(!e.repeat)nextLine()}else if(e.key==='Escape')endTalk();return}if(D&&(e.key===' '||e.key==='Enter')){e.preventDefault();tapDraw();return}if(!G||G.over||e.repeat)return;const n=+e.key,k=e.key.toLowerCase();
+  if(n>=1&&n<=SLOTS&&G.deck[n-1])spawn(G.deck[n-1]);else if(k==='q')upWallet();else if(k==='w')fireCannon();else if(k==='escape')pause(!paused)});
 let drag=null;
 cvs.onpointerdown=e=>{if(G){drag=e.clientX;cvs.setPointerCapture(e.pointerId)}};
 cvs.onpointermove=e=>{if(drag===null)return;if(Math.abs(e.clientX-drag)>2)camAuto=false;cam-=(e.clientX-drag)*viewW/cvs.clientWidth;drag=e.clientX};
@@ -101,7 +103,7 @@ const DT=1/60;let last=0,acc=0;
 function frame(now){
   const ms=now-last,el=Math.min(.1,ms/1000);last=now;
   if(G&&!paused){acc+=el*speed;while(acc>=DT){step(DT);acc-=DT}}
-  drawWorld(paused?0:el*(G?speed:1));if(G)hud();watchQuality(ms);
+  drawWorld(paused?0:el*(G?speed:1));if(G){hud();storyHud()}tickTalk(el);watchQuality(ms);
   requestAnimationFrame(frame);
 }
 (async()=>{
