@@ -4,6 +4,12 @@ plugins { id 'com.android.application' }
 def keys = new Properties(), keyFile = rootProject.file('keystore.properties')
 if (keyFile.exists()) keyFile.withInputStream { keys.load(it) }
 
+// 광고 번호: android/admob.properties (appId, rewardedId). 비밀은 아니다. 없으면 구글의 시험용 광고가 나온다
+def ad = [appId: 'ca-app-pub-3940256099942544~3347511713', rewardedId: 'ca-app-pub-3940256099942544/5224354917'], adFile = rootProject.file('admob.properties')
+if (adFile.exists()) { def q = new Properties(); adFile.withInputStream { q.load(it) }; ad = [appId: q.appId.trim(), rewardedId: q.rewardedId.trim()] }
+// 시험용 광고가 든 채로 스토어 파일이 만들어지지 않게 막는다
+gradle.taskGraph.whenReady { g -> if (!adFile.exists() && g.hasTask(':app:bundleRelease')) throw new GradleException('android/admob.properties가 없어 스토어 파일을 만들 수 없다') }
+
 android {
     namespace 'com.narsgames.vanished'
     compileSdk 36
@@ -11,9 +17,12 @@ android {
         applicationId 'com.narsgames.vanished'
         minSdk 26
         targetSdk 36
-        versionCode 2
-        versionName '1.5.1'
+        versionCode 3
+        versionName '1.6.0'
+        manifestPlaceholders = [admobApp: ad.appId]
+        buildConfigField 'String', 'REWARDED', "\"${ad.rewardedId}\""
     }
+    buildFeatures { buildConfig true }
     signingConfigs {
         if (keyFile.exists()) upload {
             storeFile file(keys.storeFile); storePassword keys.storePassword; keyAlias keys.keyAlias; keyPassword keys.keyPassword
@@ -27,3 +36,8 @@ android {
 // 웹 게임 한 파일을 그대로 앱에 넣는다
 def game = tasks.register('copyGame', Copy) { from '../../dist/index.html'; into layout.buildDirectory.dir('game') }
 tasks.named('preBuild') { dependsOn game }
+
+dependencies {
+    implementation 'com.google.android.gms:play-services-ads:25.6.0'
+    implementation 'com.google.android.ump:user-messaging-platform:4.0.0'
+}

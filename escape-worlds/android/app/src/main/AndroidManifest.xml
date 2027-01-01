@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 권한을 하나도 쓰지 않는다. 인터넷 없이 돌아간다 -->
+<!-- 인터넷과 광고 ID 권한은 광고에만 쓴다. 게임은 인터넷 없이도 돌아간다 -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.INTERNET" />
     <uses-feature android:glEsVersion="0x00030000" android:required="true" />
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
     <application
@@ -10,6 +11,7 @@
         android:appCategory="game"
         android:hardwareAccelerated="true"
         android:allowBackup="true">
+        <meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="${admobApp}" />
         <meta-data android:name="android.webkit.WebView.MetricsOptOut" android:value="true" />
         <meta-data android:name="android.webkit.WebView.EnableSafeBrowsing" android:value="false" />
         <activity

@@ -18,12 +18,12 @@
 비밀번호만 맞추는 게임이 아닙니다. 물건을 돌려 보고, 빛과 그림자를 움직이고, 렌즈로 숨은 글씨를 읽고, 중력이 없는 방에서 위아래를 뒤집어 보세요.
 
 ■ 막히면 단계별 힌트
-처음에는 살짝, 그다음은 조금 더. 원하는 만큼만 보세요. 힌트는 무료입니다.
+처음에는 살짝, 그다음은 조금 더. 원하는 만큼만 보세요. 첫 힌트는 무료, 더 자세한 힌트는 짧은 광고를 보면 열립니다.
 
 ■ 숨은 친구 찾기
 황동 참새, 책방 고양이, 복두꺼비, 물곰 인형, 그림 여우가 방마다 하나씩 숨어 있습니다.
 
-■ 광고도 결제도 없이, 인터넷 없이
+■ 결제 없이, 인터넷 없이도
 한국어와 영어로 즐길 수 있고 진행은 자동으로 저장됩니다.
 ```
 그림: `feature-ko.jpg`, `ko-1.jpg` ~ `ko-8.jpg`
@@ -46,12 +46,12 @@ Clues from earlier rooms open the last door.
 More than guessing codes. Turn objects over, move light and shadow, read hidden writing through lenses, and flip up and down where there is no gravity.
 
 ■ Hints, one step at a time
-A small nudge first, then a little more. Take only what you need. Hints are free.
+A small nudge first, then a little more. Take only what you need. The first hint is free, and a short ad opens the next ones.
 
 ■ Hidden friends
 A brass sparrow, a bookshop cat, a lucky toad, a water bear and a painted fox hide in the rooms.
 
-■ No ads, no purchases, no internet needed
+■ No purchases, playable offline
 Play in English or Korean. Progress saves automatically.
 ```
 그림: `feature-en.jpg`, `en-1.jpg` ~ `en-8.jpg`
@@ -60,8 +60,8 @@ Play in English or Korean. Progress saves automatically.
 - 패키지 이름 `com.narsgames.vanished` (한 번 올리면 못 바꾼다), 게임, 카테고리 퍼즐, 무료
 - 앱 아이콘 `icon-512.png`, 연락처 이메일은 기존 게임과 같게
 - 개인정보처리방침 https://nars-games.github.io/vanished/
-- 광고: 없음. 앱 액세스 권한: 제한 없이 모두 이용 가능
-- 데이터 보안: 수집하거나 공유하는 데이터 없음 (인터넷 권한도 없다)
-- 광고 ID: 사용 안 함. 정부 앱, 금융, 건강 기능: 해당 없음
+- 광고: 있음 (힌트를 더 볼 때만 나오는 보상형 광고). 앱 액세스 권한: 제한 없이 모두 이용 가능
+- 데이터 보안: 광고(Google AdMob) 때문에 수집과 공유 있음. 대략적인 위치, 기기 또는 기타 ID, 앱 상호작용, 비정상 종료 로그와 진단. 목적은 광고, 분석, 사기 방지. 전송 중 암호화함. 우당탕 젤리에 답한 것과 같은지 대조한다
+- 광고 ID: 사용함 (광고, 분석). 정부 앱, 금융, 건강 기능: 해당 없음
 - 콘텐츠 등급: 게임으로 설문. 폭력, 성적 내용, 욕설, 약물, 도박, 사용자끼리 소통, 위치 공유, 디지털 구매 모두 없음
-- 대상 연령: 13세 이상을 고르면 어린이용 앱 정책 심사가 붙지 않는다
+- 대상 연령: 13세 이상 (방침에도 13세 미만을 대상으로 하지 않는다고 적었다)

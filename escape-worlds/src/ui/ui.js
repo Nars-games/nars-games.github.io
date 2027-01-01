@@ -3,6 +3,7 @@ import { ic } from './icons.js';
 import { save } from '../core/save.js';
 import { sfx, setSound } from '../core/audio.js';
 import { LANGS, lang } from '../text/index.js';
+import { ads } from '../core/ads.js';
 import { POLICY } from '../text/policy.js';
 import { items } from '../themes/index.js';
 import { eng } from '../core/engine.js';
@@ -42,7 +43,7 @@ export function makeUI(game) {
   ui.hint = (step, n, onMore, fix) => {
     if (!step) return ui.open('panel', `<h2>${U.hint}</h2><p>${U.hintNone}</p>`); const [id, name, H] = step;
     const b = ui.open('panel hint', `<h2>${U.hint}<small>${name}</small></h2><ol>${H.slice(0, n).map((h, i) => `<li><b>${U.hintStep[i]}</b><span>${h}</span></li>`).join('')}</ol><div class="row"></div>`), r = b.querySelector('.row');
-    if (n < H.length) { const m = el(`<button class="btn" data-main>${n === H.length - 1 ? U.hintAnswer : U.hintMore}</button>`); m.onclick = () => { sfx.tap(); onMore(); }; r.append(m); } else if (fix) { const m = el(`<button class="btn">${fix[0]}</button>`); m.onclick = () => { sfx.tap(); ui.close(); fix[1](); }; r.append(m); }
+    if (n < H.length) { const ad = ads.ready(), m = el(`<button class="btn" data-main>${n === H.length - 1 ? U.hintAnswer : U.hintMore}${ad ? `<small>${U.adNote}</small>` : ''}</button>`); m.onclick = () => { m.disabled = true; sfx.tap(); onMore(ad); setTimeout(() => { m.disabled = false; }, 1500); }; r.append(m); } else if (fix) { const m = el(`<button class="btn">${fix[0]}</button>`); m.onclick = () => { sfx.tap(); ui.close(); fix[1](); }; r.append(m); }
   };
 
   /* 메뉴와 설정 */
@@ -50,7 +51,7 @@ export function makeUI(game) {
   const setRows = () => { const o = save.d.opt, tg = (k, l) => `<label class="set"><span>${l}</span><button role="switch" aria-checked="${!!o[k]}" data-k="${k}"><i></i></button></label>`; return `<div class="set"><span>${U.lang}</span><div class="seg langs" role="group"></div></div>` + tg('sound', U.sound) + tg('dots', U.dots) + tg('stick', U.stick) + tg('calm', U.calm) + `<div class="set"><span>${U.sens}</span><div class="seg">${[.65, 1, 1.5].map((v, i) => `<button data-s="${v}" class="${o.sens === v ? 'on' : ''}">${U.sensV[i]}</button>`).join('')}</div></div>`; };
   const bindSet = b => { ui.langs(b.querySelector('.langs')); b.querySelectorAll('[data-k]').forEach(x => x.onclick = () => { const k = x.dataset.k, v = save.d.opt[k] = !save.d.opt[k]; x.setAttribute('aria-checked', v); if (k === 'sound') setSound(v); sfx.switch(); save.put(); ui.focus(game.stage && game.stage.at); }); b.querySelectorAll('[data-s]').forEach(x => x.onclick = () => { save.d.opt.sens = +x.dataset.s; b.querySelectorAll('[data-s]').forEach(y => y.classList.toggle('on', y === x)); sfx.tap(); save.put(); }); };
   ui.menu = () => { const b = ui.open('panel menu', `<h2>${U.menu}</h2>${setRows()}<div class="col"><button class="btn" data-a="go" data-main>${U.resumeGame}</button><button class="btn ghost" data-a="stages">${U.toStages}</button><button class="btn ghost" data-a="re">${U.restart}</button></div>`); bindSet(b); b.querySelector('[data-a=go]').onclick = () => { sfx.tap(); ui.close(); }; b.querySelector('[data-a=stages]').onclick = () => { sfx.tap(); ui.close(); game.leave('stages'); }; b.querySelector('[data-a=re]').onclick = () => { sfx.tap(); ui.ask(U.restartAsk, U.yes, () => game.restart()); }; };
-  ui.settings = () => { const b = ui.open('panel menu', `<h2>${U.settings}</h2>${setRows()}<div class="col"><button class="btn ghost" data-a="policy">${U.policy}</button><button class="btn ghost warn">${U.wipe}</button></div>`); bindSet(b); b.querySelector('.warn').onclick = () => { sfx.tap(); ui.ask(U.wipeAsk, U.wipeYes, () => game.wipe()); }; b.querySelector('[data-a=policy]').onclick = () => { sfx.tap(); ui.policy(); }; };
+  ui.settings = () => { const b = ui.open('panel menu', `<h2>${U.settings}</h2>${setRows()}<div class="col"><button class="btn ghost" data-a="policy">${U.policy}</button>${ads.privacy() ? `<button class="btn ghost" data-a="adp">${U.adPrivacy}</button>` : ''}<button class="btn ghost warn">${U.wipe}</button></div>`); bindSet(b); b.querySelector('.warn').onclick = () => { sfx.tap(); ui.ask(U.wipeAsk, U.wipeYes, () => game.wipe()); }; b.querySelector('[data-a=policy]').onclick = () => { sfx.tap(); ui.policy(); }; const ap = b.querySelector('[data-a=adp]'); if (ap) ap.onclick = () => { sfx.tap(); ads.openPrivacy(); }; };
   // 닫으면 설정으로 돌아간다
   ui.policy = () => { const P = POLICY[lang]; const b = ui.open('panel policy', `<h2>${P.title}</h2><p>${P.meta}</p>` + P.items.map(([h, p]) => `<h3>${h}</h3><p>${p}</p>`).join('') + `<div class="col"><button class="btn ghost">${U.close}</button></div>`, { onclose: () => ui.settings() }); b.querySelector('.btn').onclick = () => { sfx.tap(); ui.close(); }; };
   ui.ask = (q, yes, fn) => { const b = ui.open('panel ask', `<p>${q}</p><div class="col"><button class="btn warn">${yes}</button><button class="btn ghost" data-main>${U.no}</button></div>`); const [y, n] = b.querySelectorAll('.btn'); y.onclick = () => { sfx.tap(); ui.close(); fn(); }; n.onclick = () => { sfx.tap(); ui.close(); }; };

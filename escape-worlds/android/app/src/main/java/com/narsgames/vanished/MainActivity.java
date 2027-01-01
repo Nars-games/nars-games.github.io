@@ -19,6 +19,7 @@ import android.window.OnBackInvokedDispatcher;
 public class MainActivity extends Activity {
     private static final String GAME = "file:///android_asset/index.html";
     private WebView web;
+    private Ads ads;
 
     @Override
     protected void onCreate(Bundle state) {
@@ -26,7 +27,9 @@ public class MainActivity extends Activity {
         if (Build.VERSION.SDK_INT >= 33) {
             getOnBackInvokedDispatcher().registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::back);
         }
+        ads = new Ads(this, s -> web.evaluateJavascript("window.EWAds && EWAds.done('" + s + "')", null));
         open();
+        ads.start();
     }
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -41,6 +44,8 @@ public class MainActivity extends Activity {
         s.setTextZoom(100);
         s.setAllowFileAccess(false);
         s.setAllowContentAccess(false);
+        s.setBlockNetworkLoads(true); // 게임 화면은 인터넷을 쓰지 않는다. 광고는 따로 뜬다
+        web.addJavascriptInterface(ads, "AndroidAds");
         web.setWebViewClient(new WebViewClient() {
             @Override
             public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {

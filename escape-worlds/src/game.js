@@ -12,6 +12,7 @@ import { ic } from './ui/icons.js';
 import { exam, shootThumbs } from './ui/exam.js';
 import { THEMES } from './themes/index.js';
 import { text, lang, setText, guess } from './text/index.js';
+import { ads } from './core/ads.js';
 
 const $ = i => document.getElementById(i), frames = n => new Promise(r => { const f = () => n-- > 0 ? requestAnimationFrame(f) : r(); f(); });
 export const game = {
@@ -79,7 +80,10 @@ export const game = {
   solved() { sfx.good(); this.ui.toast(text.ui.solved, ic.check); },
   /* 힌트: 지금 풀 수 있는 첫 퍼즐의 도움말을 한 단계씩 */
   step() { const st = this.stage, list = this.themeText.hints['s' + (this.i + 1)], def = st.def.steps; return list.find(h => !st.s[h[0]] && def[h[0]](st.s, st)) || null; },
-  hint() { const st = this.stage; if (!st || st.busy || this.ui.modal || exam.id) return; const h = this.step(), r = this.rec; if (!h) return this.ui.hint(null); const n = r.hl[h[0]] || 0, open = k => { if (k > (r.hl[h[0]] || 0)) { r.hl[h[0]] = k; r.h++; save.d.stat.hints++; save.put(); } const fx = st.fix && st.fix[h[0]]; this.ui.hint(h, k, () => open(k + 1), fx); }; open(Math.max(n, 1)); },
+  hint() { const st = this.stage; if (!st || st.busy || this.ui.modal || exam.id) return; const h = this.step(), r = this.rec; if (!h) return this.ui.hint(null); const n = r.hl[h[0]] || 0, open = k => { if (k > (r.hl[h[0]] || 0)) { r.hl[h[0]] = k; r.h++; save.d.stat.hints++; save.put(); } const fx = st.fix && st.fix[h[0]]; this.ui.hint(h, k, ad => more(k + 1, ad), fx); };
+    // 첫 힌트는 무료. 그다음부터 앱에서는 광고를 끝까지 보면 열리고, 보여 줄 광고가 없으면 그냥 연다
+    const more = async (k, ad) => { if (!ad) return open(k); const s = await ads.show(); if (this.stage !== st) return; if (s !== 'no') return open(k); const m = document.querySelector('.hint .btn small'); if (m) m.textContent = text.ui.adSkip; };
+    open(Math.max(n, 1)); },
   ripple(p) { const st = this.stage, g = new THREE.Mesh(this._rg ||= new THREE.RingGeometry(.07, .09, 32), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, toneMapped: false, depthWrite: false })); g.rotation.x = -Math.PI / 2; g.position.copy(p); g.position.y += .012; st.root.add(g); tween(.5, t => { g.scale.setScalar(.6 + t); g.material.opacity = .7 * (1 - t); }, ease.out).then(() => { st.root.remove(g); g.material.dispose(); }); },
   /* 방을 빠져나감 */
   async clear() {
