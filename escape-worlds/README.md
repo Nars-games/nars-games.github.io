@@ -1,4 +1,4 @@
-# 방문객: 사라진 사람들의 방 v1.6
+# 방문객: 사라진 사람들의 방 v1.6.1
 
 테마를 골라 들어가는 웹 3D 방탈출 게임. three.js로 만들고 `dist/index.html` 한 파일로 묶는다. 이 파일만 있으면 브라우저에서 열린다. 한국어와 영어로 할 수 있고, 영어 이름은 Rooms of the Vanished다.
 
@@ -79,7 +79,7 @@
 - `android` 게임 한 파일을 WebView로 보여 주는 앱(`com.narsgames.vanished`, 최소 안드로이드 8, 대상 API 36). 인터넷 권한은 광고에만 쓰고 게임은 인터넷 없이도 돌아간다. 저장은 WebView의 `file://` 자리에 남으므로 주소 방식을 바꾸면 하던 저장이 사라진다.
 - 빌드: `node build.mjs` 다음 `cd android && gradle bundleRelease`. 자바 17 이상, 그레이들 8.14, 안드로이드 SDK 36이 필요하다. 올릴 때마다 `android/app/build.gradle`의 `versionCode`를 1씩 올린다.
 - 올리기용 열쇠와 `android/keystore.properties`(`storeFile`, `storePassword`, `keyAlias`, `keyPassword`)는 사용자가 따로 보관한다. 공개 저장소라서 절대 커밋하지 않는다.
-- 광고: 첫 힌트는 무료, 그다음 힌트와 정답은 보상형 광고를 끝까지 보면 열린다. 보여 줄 광고가 없으면(인터넷 없음 포함) 그냥 열린다. 웹판에는 광고가 없다. 앱 쪽은 `Ads.java`, 게임 쪽은 `src/core/ads.js`, 점검은 `node tools/ads.mjs`. 광고 번호는 `android/admob.properties`(`appId`, `rewardedId`)에 적고, 없으면 시험용 광고가 나오며 `bundleRelease`는 막힌다.
+- 광고: 첫 힌트는 무료, 그다음 힌트와 정답은 보상형 광고를 끝까지 보면 열린다. 보여 줄 광고가 없으면(인터넷 없음 포함) 그냥 열린다. 테마의 마지막 방을 깨면 결말을 다 보고 나갈 때 전면 광고가 한 번 나온다. 웹판에는 광고가 없다. 앱 쪽은 `Ads.java`, 게임 쪽은 `src/core/ads.js`, 점검은 `node tools/ads.mjs`. 광고 번호는 `android/admob.properties`(`appId`, `rewardedId`, `interstitialId`)에 적고, 없으면 시험용 광고가 나오며 `bundleRelease`는 막힌다.
 - 뒤로 단추는 `game.hwBack()`이 처리한다. 스토어 글과 콘솔 답은 `store/listing.md`, 그림은 `node tools/store.mjs icon|feature|shots`로 만든다. 개인정보처리방침은 저장소 맨 위 `vanished/index.html`.
 
 ## 지금까지 정한 것
@@ -95,6 +95,7 @@
 - 이름은 사용자가 「방문객: 사라진 사람들의 방」으로 정했다(예전 가칭 ESCAPE WORLDS). 웹에서 같은 이름의 방탈출 게임은 못 찾았지만 구글 플레이와 상표(키프리스)는 앱으로 내기 전에 확인해야 한다. 영어 이름은 The Visitor라는 게임이 이미 있어 Rooms of the Vanished로 했다. 폴더 이름과 저장 이름 `escape-worlds:v1`은 하던 저장이 이어지도록 그대로 둔다.
 
 ## 바뀐 것
+- v1.6.1 테마를 다 깼을 때 전면 광고 한 번
 - v1.6 안드로이드 앱에서 힌트를 더 볼 때 보상형 광고
 - v1.5.1 설정에 개인정보처리방침 글(`src/text/policy.js`, 공개 페이지와 같은 글)
 - v1.5 한국어와 영어 고르기, 방 안의 글씨와 글자 퍼즐까지 영어판

@@ -5,6 +5,8 @@ export const ads = {
   ready: () => !!A && A.ready(),
   // 끝까지 보면 'ok', 중간에 닫으면 'no', 띄우지 못하면 'fail'
   show: () => new Promise(r => { if (wait) return r('no'); wait = r; A.show(); }),
+  // 테마를 다 깼을 때 한 번 나오는 전면 광고. 마지막 방에 들어가면 미리 부르고, 준비가 안 됐으면 아무 일도 없다
+  prepEnd: () => { A && A.loadEnd(); }, end: () => { A && A.showEnd(); },
   privacy: () => !!A && A.privacyNeeded(), openPrivacy: () => A.privacy()
 };
 window.EWAds = { done(s) { const r = wait; wait = null; r && r(s); } };

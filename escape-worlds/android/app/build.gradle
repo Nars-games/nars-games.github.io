@@ -4,9 +4,9 @@ plugins { id 'com.android.application' }
 def keys = new Properties(), keyFile = rootProject.file('keystore.properties')
 if (keyFile.exists()) keyFile.withInputStream { keys.load(it) }
 
-// 광고 번호: android/admob.properties (appId, rewardedId). 비밀은 아니다. 없으면 구글의 시험용 광고가 나온다
-def ad = [appId: 'ca-app-pub-3940256099942544~3347511713', rewardedId: 'ca-app-pub-3940256099942544/5224354917'], adFile = rootProject.file('admob.properties')
-if (adFile.exists()) { def q = new Properties(); adFile.withInputStream { q.load(it) }; ad = [appId: q.appId.trim(), rewardedId: q.rewardedId.trim()] }
+// 광고 번호: android/admob.properties (appId, rewardedId, interstitialId). 비밀은 아니다. 없으면 구글의 시험용 광고가 나온다
+def ad = [appId: 'ca-app-pub-3940256099942544~3347511713', rewardedId: 'ca-app-pub-3940256099942544/5224354917', interstitialId: 'ca-app-pub-3940256099942544/1033173712'], adFile = rootProject.file('admob.properties')
+if (adFile.exists()) { def q = new Properties(); adFile.withInputStream { q.load(it) }; ad = [appId: q.appId.trim(), rewardedId: q.rewardedId.trim(), interstitialId: q.interstitialId.trim()] }
 // 시험용 광고가 든 채로 스토어 파일이 만들어지지 않게 막는다
 gradle.taskGraph.whenReady { g -> if (!adFile.exists() && g.hasTask(':app:bundleRelease')) throw new GradleException('android/admob.properties가 없어 스토어 파일을 만들 수 없다') }
 
@@ -17,10 +17,11 @@ android {
         applicationId 'com.narsgames.vanished'
         minSdk 26
         targetSdk 36
-        versionCode 3
-        versionName '1.6.0'
+        versionCode 4
+        versionName '1.6.1'
         manifestPlaceholders = [admobApp: ad.appId]
         buildConfigField 'String', 'REWARDED', "\"${ad.rewardedId}\""
+        buildConfigField 'String', 'INTERSTITIAL', "\"${ad.interstitialId}\""
     }
     buildFeatures { buildConfig true }
     signingConfigs {
