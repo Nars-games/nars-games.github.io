@@ -20,7 +20,7 @@ import com.google.android.ump.UserMessagingPlatform;
 
 import java.util.function.Consumer;
 
-/** 힌트를 열 때 보는 보상형 광고, 테마를 다 깼을 때 나오는 전면 광고, 유럽 등에 필요한 광고 동의. 게임(src/core/ads.js)이 부른다. */
+/** 힌트를 열 때 보는 보상형 광고, 방을 깨고 나갈 때 나오는 전면 광고, 유럽 등에 필요한 광고 동의. 게임(src/core/ads.js)이 부른다. */
 public class Ads {
     private static final long FRESH = 55 * 60 * 1000L; // 불러온 광고는 한 시간이 지나면 못 쓴다
     private final Activity at;
@@ -28,7 +28,7 @@ public class Ads {
     private final ConsentInformation consent;
     private RewardedAd ad;
     private InterstitialAd end;
-    private long endUntil;
+    private volatile long endUntil;
     private boolean started, inited, loading, earned, wantEnd, endLoading;
     private volatile long until; // 이 시각까지 보여 줄 수 있는 광고가 있다. 0이면 없음
 
@@ -111,7 +111,7 @@ public class Ads {
         });
     }
 
-    /** 마지막 방에 들어왔으니 전면 광고를 불러 둔다. */
+    /** 방에 들어왔으니 나갈 때 쓸 전면 광고를 불러 둔다. */
     @JavascriptInterface
     public void loadEnd() {
         at.runOnUiThread(() -> {
@@ -135,18 +135,26 @@ public class Ads {
             public void onAdFailedToLoad(LoadAdError e) {
                 endLoading = false;
                 end = null;
+                endUntil = 0;
             }
         });
     }
 
-    /** 결말을 보고 나갈 때 한 번. 준비된 광고가 없으면 그냥 지나간다. */
+    @JavascriptInterface
+    public boolean endReady() {
+        return endUntil > SystemClock.elapsedRealtime();
+    }
+
+    /** 방을 깨고 나갈 때. 언제 부를지는 게임(ads.js)이 정하고, 준비된 광고가 없으면 그냥 지나간다. */
     @JavascriptInterface
     public void showEnd() {
         at.runOnUiThread(() -> {
             InterstitialAd a = end;
             end = null;
             wantEnd = false;
-            if (a != null && endUntil > SystemClock.elapsedRealtime()) a.show(at);
+            boolean ok = endReady();
+            endUntil = 0;
+            if (a != null && ok) a.show(at);
         });
     }
 

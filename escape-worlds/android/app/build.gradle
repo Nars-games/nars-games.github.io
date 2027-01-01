@@ -17,8 +17,8 @@ android {
         applicationId 'com.narsgames.vanished'
         minSdk 26
         targetSdk 36
-        versionCode 4
-        versionName '1.6.1'
+        versionCode 5
+        versionName '1.6.2'
         manifestPlaceholders = [admobApp: ad.appId]
         buildConfigField 'String', 'REWARDED', "\"${ad.rewardedId}\""
         buildConfigField 'String', 'INTERSTITIAL', "\"${ad.interstitialId}\""

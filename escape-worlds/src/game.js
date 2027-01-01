@@ -49,7 +49,7 @@ export const game = {
   },
   wipe() { save.d.themes = {}; save.d.ach = {}; save.d.last = null; save.d.stat = { time: 0, hints: 0, solved: 0, clears: 0 }; save.put(); this.home(); },
   /* 플레이 */
-  async play(i, fresh) { if (i === this.theme.stages.length - 1) ads.prepEnd();
+  async play(i, fresh) { ads.prep();
     if (this.loading) return; this.loading = true; const th = this.theme, d = save.theme(th.id), r = d.stages[i] ||= {}; if (fresh || !r.s) Object.assign(r, { s: {}, inv: [...(th.stages[i].carry || [])], t: 0, h: 0, hl: {} }); this.i = i; this.rec = null; d.cur = i; save.d.last = th.id; save.put();
     this.ui.show('play'); const V = $('veil'); V.querySelector('b').textContent = text.themes[th.id].stages[i]; V.querySelector('i').textContent = text.ui.room.replace('{n}', i + 1); V.className = 'on now'; this.ui.focus(null); await frames(3); try { await document.fonts.ready; } catch (e) { }
     this.ui.lens(null); if (this.stage) { this.stage.dispose(); this.stage = null; eng.stage = null; } input.exam = null; eng.over = null;
@@ -90,7 +90,7 @@ export const game = {
     const r = this.rec, d = save.theme(this.theme.id), i = this.i, n = this.theme.stages.length; if (!r || this.clearing) return; this.clearing = true; this.rec = null; this.theme.stages[i].keep.forEach(k => this.jot(k, true)); const ach = [], got = k => { if (this.reach(k)) ach.push(k); };
     r.done = 1; r.best = Math.min(r.best || 1e9, r.t); if (!r.h) r.clean = 1; d.open = Math.max(d.open, Math.min(n, i + 2)); const S = save.d.stat; S.clears++; S.time += r.t; got('first'); if (!r.h) got('nohint'); if (r.t < 360) got('fast'); if (i === n - 1) got(this.theme.ach.end); if (this.theme.stages.every((_, k) => d.stages[k]?.clean)) got(this.theme.ach.master);
     const res = { name: text.themes[this.theme.id].stages[i], time: r.t, hints: r.h, sparrow: r.sparrow, pet: this.pet('Name'), ach, last: i === n - 1, line: i === n - 1 ? text.ui.ending : this.themeText.clearLine[i] }; delete r.s; delete r.at; d.cur = i < n - 1 ? i + 1 : null; if (i < n - 1 && d.stages[i + 1]) delete d.stages[i + 1].s; save.put();
-    $('veil').querySelector('b').textContent = ''; $('veil').querySelector('i').textContent = ''; $('veil').className = 'on'; sfx.big(); if (i === n - 1 && !this.skipStory) await this.ui.story(this.themeText.ending); else await wait(.6); this.clearing = false; res.go = () => i < n - 1 ? this.play(i + 1, true) : (this.leave('home'), ads.end()); if (res.last) ads.prepEnd(); this.ui.clear(res);
+    $('veil').querySelector('b').textContent = ''; $('veil').querySelector('i').textContent = ''; $('veil').className = 'on'; sfx.big(); if (i === n - 1 && !this.skipStory) await this.ui.story(this.themeText.ending); else await wait(.6); this.clearing = false; res.ad = () => ads.leave(res.last, save.d.stat.clears); res.go = () => { i < n - 1 ? this.play(i + 1, true) : this.leave('home'); res.ad(); }; ads.prep(); this.ui.clear(res);
   }
 };
 const SOON = [ // 준비 중인 테마의 그림. text.themes.soon과 같은 순서
