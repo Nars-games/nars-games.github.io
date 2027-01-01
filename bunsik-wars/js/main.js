@@ -1,6 +1,6 @@
 'use strict';
 /* 화면 UI와 메인 루프 */
-let speed=1,paused=false,deck=[],tab='stage';
+let speed=1,paused=false,deck=[],tab='stage',chap=-1;
 const setText=(el,t)=>{if(el.textContent!==t)el.textContent=t};
 function onStart(){
   cam=-2;camAuto=true;paused=false;homeView=false;document.body.className='battle';
@@ -8,7 +8,7 @@ function onStart(){
   buildDeck();setStage(G.s.len,themeOf(G.i));resize();
 }
 function goHome(){
-  G=null;paused=false;homeView=true;events.length=0;document.body.className='home';$('over').hidden=true;$('banner').hidden=true;
+  G=null;paused=false;homeView=true;chap=-1;events.length=0;document.body.className='home';$('over').hidden=true;$('banner').hidden=true;
   setStage(900,THEMES[0]);homeCast();renderHome();resize();
 }
 function buildDeck(){
@@ -44,9 +44,11 @@ function renderHome(){
   for(const t of TABS){$('t-'+t).setAttribute('aria-selected',t===tab);$('p-'+t).hidden=t!==tab}
   $('reset').hidden=tab!=='stage';
   if(tab==='stage'){
-    $('p-stage').replaceChildren(...STAGES.flatMap((s,i)=>{const b=document.createElement('button'),th=themeOf(i),st=i<save.clear?'done':i===save.clear?'next':'lock';b.className='stage '+st;b.disabled=st==='lock';
-      b.innerHTML=`<em style="background:${th.wall}">${i+1}</em><b>${s.name}</b><span>${st==='done'?'클리어 · 동전 '+s.win:st==='next'?`동전 ${s.win*2} · 뽑기권 3`:'잠김'}</span>`;b.onclick=()=>start(i);
-      if(i%8)return[b];const h=document.createElement('h2');h.textContent=i?'2장 곰팡이의 역습':'1장 냉장고 대소동';return[h,b]}));
+    const cur=Math.min(CHAPS.length-1,save.clear/8|0);if(chap<0)chap=cur;
+    const nav=document.createElement('nav');nav.append(...CHAPS.map((n,c)=>{const b=document.createElement('button');b.textContent=c+1+'장';b.setAttribute('aria-pressed',c===chap);b.setAttribute('aria-label',`${c+1}장 ${n}`);b.onclick=()=>{chap=c;renderHome()};return b}));
+    const h=document.createElement('h2');h.textContent=CHAPS[chap];
+    $('p-stage').replaceChildren(nav,h,...STAGES.slice(chap*8,chap*8+8).map((s,j)=>{const i=chap*8+j,b=document.createElement('button'),th=themeOf(i),st=i<save.clear?'done':i===save.clear?'next':'lock';b.className='stage '+st;b.disabled=st==='lock';
+      b.innerHTML=`<em style="background:${th.wall}">${i+1}</em><b>${s.name}</b><span>${st==='done'?'클리어 · 동전 '+s.win:st==='next'?`동전 ${s.win*2} · 뽑기권 3`:'잠김'}</span><p>${s.sp.map(([t])=>pic(t)).join('')}</p>`;b.onclick=()=>start(i);return b}));
   }else if(tab==='gacha'){
     for(const n of [1,10]){const c=price(n),b=$('g'+n);b.disabled=!c.tix&&c.coins>save.coins;b.innerHTML=`${n}회 뽑기<small>${c.tix?`뽑기권 ${n}장`:`동전 ${c.coins}`}</small>`}
     $('pity').textContent=`L 등급 확정까지 ${PITY-save.pity}회`;

@@ -1,34 +1,6 @@
 'use strict';
-/* 적과 스테이지 데이터, 전투 규칙. 아군 명단은 units.js
- limit 동시에 나올 수 있는 적 수 / gain 처치 보상 */
-const ENEMIES={
-  mold:  {name:'곰팡이',  hp:90,  atk:9,  range:36,speed:34,every:1.3,wind:.3,kb:3,gain:25,size:.95},
-  fly:   {name:'초파리',  hp:70,  atk:11, range:36,speed:95,every:.8,wind:.15,kb:2,gain:30,size:.8},
-  apple: {name:'썩은 사과',hp:750, atk:24, range:40,speed:22,every:1.9,wind:.4,kb:2,gain:110,size:1.25,limit:4},
-  milk:  {name:'쉰 우유', hp:300, atk:34, range:135,speed:24,every:3,wind:.55,kb:3,gain:120,size:1.25,area:1,limit:3},
-  king:  {name:'대왕 곰팡이',hp:4200,atk:135,range:95,speed:13,every:3.2,wind:.8,kb:4,gain:800,size:2.3,area:1,boss:1,limit:1}
-};
-// 등장: [종류, 첫 등장(초), 반복(초, 0=1회), 배율, 냉장고 체력이 이 비율 이하일 때부터]
-const STAGES=[
-  {name:'냉장고 문틈', len:900, hp:500, win:120,sp:[['mold',3,6.5,1]]},
-  {name:'채소 칸',    len:1000,hp:900, win:160,sp:[['mold',2,5.5,1.1],['fly',15,9,1]]},
-  {name:'과일 칸',    len:1050,hp:1400,win:210,sp:[['mold',2,5,1.2],['apple',20,24,1]]},
-  {name:'음료 칸',    len:1150,hp:2000,win:270,sp:[['mold',2,4.5,1.4],['fly',14,7,1.3],['milk',28,20,1]]},
-  {name:'유통기한 지남',len:1150,hp:2800,win:340,sp:[['mold',2,4,1.7],['apple',15,18,1.3],['king',0,0,.55,.9]]},
-  {name:'김치통 뒤편', len:1250,hp:3300,win:430,sp:[['fly',2,4,2],['apple',12,15,1.7],['milk',22,15,1.5]]},
-  {name:'냉동실',     len:1300,hp:4300,win:540,sp:[['mold',2,3,2.6],['apple',12,12,2.1],['milk',18,12,1.9],['king',0,0,.9,.8]]},
-  {name:'곰팡이 왕국',len:1400,hp:6000,win:800,sp:[['mold',2,2.8,3.2],['fly',10,5,3],['apple',12,11,2.6],['milk',16,11,2.3],['king',0,40,1.3,.95]]},
-  // 2장: 뽑기로 모은 분식들의 무대
-  {name:'떡집 골목',  len:1300,hp:8000,win:900, sp:[['mold',2,2.6,4.2],['apple',10,10,3.4],['fly',14,5,4]]},
-  {name:'시장 뒷길',  len:1350,hp:10000,win:1000,sp:[['fly',5,4,3.8],['milk',16,9,3.2],['apple',16,9,4]]},
-  {name:'심야 포차',  len:1350,hp:12500,win:1150,sp:[['mold',2,2.4,5.5],['milk',12,9,3.8],['king',0,45,1.7,.9]]},
-  {name:'얼음 창고',  len:1400,hp:15500,win:1300,sp:[['apple',3,7,5],['milk',10,8,4.4],['fly',14,3,6.5]]},
-  {name:'김장독 마당',len:1400,hp:19000,win:1450,sp:[['mold',2,2,7.5],['apple',10,8,6],['king',30,50,2.1]]},
-  {name:'야시장',     len:1450,hp:23000,win:1650,sp:[['fly',6,3.8,5.2],['milk',18,8,5],['apple',24,8,6.2],['king',0,50,2.3,.85]]},
-  {name:'곰팡이 요새',len:1500,hp:28000,win:1900,sp:[['mold',3,2.2,8],['apple',14,7,7],['milk',20,7.5,5.6],['king',60,55,2.6]]},
-  {name:'대마왕의 냉동고',len:1500,hp:36000,win:2500,sp:[['mold',4,2.2,9],['fly',18,3.5,7],['apple',24,7,8],['milk',30,7,6.2],['king',50,50,3.1]]}
-];
-const MAXLV=10, MAXW=8, MAXUNITS=40, BASEX=70, CANNON_CD=40;
+/* 저장, 소리, 전투 규칙. 아군은 units.js, 적과 스테이지는 stages.js */
+const MAXLV=20, MAXW=8, MAXUNITS=40, BASEX=70, CANNON_CD=40;
 const grow=lv=>1+.2*(lv-1), MAXPLUS=10, SLOTS=8;
 const power=k=>grow(save.lv[k])*(1+.07*(save.own[k]||0)); // 강화 레벨 × 합체(중복) 보너스
 const UPBASE={base:90,N:50,R:80,SR:130,SSR:200,L:300};
@@ -65,20 +37,20 @@ const sfx={spawn:()=>beep(320,620,.12),hit:()=>{const n=performance.now();if(n-l
   lose:()=>[392,330,262].forEach((f,i)=>setTimeout(beep,i*200,f,f*.9,.28))};
 
 /* ───────── 전투 규칙 ───────── */
-let G=null;
+let G=null,seen={};
 const events=[];            // 규칙 → 화면으로 보내는 연출 신호
 const emit=e=>{if(events.length<200)events.push(e)};
 const walletRate=()=>14+8*G.wl, walletMax=()=>250+300*(G.wl-1), walletCost=()=>60+70*(G.wl-1);
 function start(i){
   const s=STAGES[i],b=Math.round(1000*grow(save.lv.base));
-  G={i,s,t:0,money:100+i*25,wl:1,cd:{},charge:0,units:[],shake:0,over:0,
+  G={i,s,t:0,money:100+i*25,wl:1+(i/8|0),cd:{},charge:0,units:[],shake:0,over:0,
     base:{1:{hp:b,max:b,hit:0},[-1]:{hp:s.hp,max:s.hp,hit:0}},
     sp:s.sp.map(([type,first,every,mult,below=1])=>({type,every,mult,below,next:first,armed:below>=1}))};
-  events.length=0;onStart();
+  events.length=0;seen={};onStart();
 }
-function addUnit(type,side,mult){
+function addUnit(type,side,mult,o){
   const d=(side>0?ALLIES:ENEMIES)[type],hp=Math.round(d.hp*mult);
-  G.units.push({type,d,side,x:side>0?BASEX+14:G.s.len-BASEX-14,hp,max:hp,atk:d.atk*mult,mult,slow:0,stun:0,st:'walk',tm:0,wait:0,kbLeft:d.kb,hit:0,ph:Math.random()*6,row:Math.random()*16});
+  G.units.push({type,d,side,x:side>0?BASEX+14:G.s.len-BASEX-14,hp,max:hp,atk:d.atk*mult,mult,slow:0,stun:0,st:'walk',tm:0,wait:0,kbLeft:d.kb,hit:0,ph:Math.random()*6,row:Math.random()*16,...o});
 }
 function spawn(k){
   const d=ALLIES[k];
@@ -98,8 +70,11 @@ function fireCannon(){
 function knock(u,dist){u.st='kb';u.tm=.4;u.kbv=dist/.4}
 function hurt(u,n){
   if(u.hp<=0)return;
-  u.hp-=n;u.hit=.12;
-  if(u.hp<=0){u.st='dead';u.tm=.35;if(u.side<0){G.money=Math.min(walletMax(),G.money+u.d.gain);emit({k:'txt',s:'+'+u.d.gain,x:u.x,y:70*u.d.size,t:0,d:.9})}return}
+  u.hp-=n*(1-(u.d.armor||0))/(u.side>0?heat():1);u.hit=.12;
+  if(u.hp<=0){u.st='dead';u.tm=.35;if(u.side<0){const gn=u.mini?Math.round(u.d.gain*.25):u.d.gain;
+    if(u.d.split&&!u.mini)for(const q of [-16,16])addUnit(u.type,-1,u.mult*.35,{mini:1,x:Math.max(BASEX,Math.min(G.s.len-BASEX,u.x+q)),row:Math.max(0,Math.min(16,u.row+q/4))});
+    if(u.d.boom){G.shake=Math.max(G.shake,.25);sfx.boom();emit({k:'pow',x:u.x,y:30,r:32,c:'#ff7a2e'});for(const a of G.units)if(a.side>0&&a.hp>0&&Math.abs(a.x-u.x)<75)hurt(a,u.atk*1.8)}
+    G.money=Math.min(walletMax(),G.money+gn);emit({k:'txt',s:'+'+gn,x:u.x,y:70*u.d.size,t:0,d:.9})}return}
   const left=Math.ceil(u.hp/u.max*u.d.kb);
   if(left<u.kbLeft){u.kbLeft=left;knock(u,45)}
 }
@@ -112,8 +87,8 @@ function inRange(u){ // 가까운 순으로 정렬된 적 + 상대 성
   if((baseX(-u.side)-u.x)*u.side<=u.d.range)out.push(null); // null = 성
   return out;
 }
-// 매운맛 타임: 오래 끌면 아군 공격력이 계속 올라 교착이 풀린다
-const HOT=150,heat=()=>G.t>HOT?1+(G.t-HOT)/70:1;
+// 매운맛 타임: 오래 끌면 아군이 계속 세져(공격력↑ 받는 피해↓) 교착이 풀린다
+const HOT=150,heat=()=>G.t>HOT?1+(G.t-HOT)/70+Math.max(0,(G.t-240)/50)**2:1;
 function strike(u){
   let t=inRange(u);if(!t.length)return;
   if(!u.d.area)t=t.slice(0,1);
@@ -122,6 +97,7 @@ function strike(u){
     const x=e?e.x:baseX(-u.side);
     const crit=f.crit&&Math.random()<f.crit,n=u.atk*(crit?2.5:1)*(u.side>0?heat():1);
     if(crit)emit({k:'txt',s:'치명타!',c:'#ff7a5c',plain:1,x,y:55});
+    if(e&&e.d.dodge&&Math.random()<e.d.dodge){emit({k:'txt',s:'회피!',c:'#bfe9ff',plain:1,x,y:45});continue}
     if(e){hurt(e,n);if(e.hp>0){const B=e.d.boss?.4:1; // 보스는 상태이상이 짧고 밀리지 않는다
       if(f.slow&&Math.random()<f.slow[0])e.slow=Math.max(e.slow,f.slow[1]*B);
       if(f.stun&&Math.random()<f.stun[0]){e.stun=Math.max(e.stun,f.stun[1]*B);if(e.st==='wind')e.st='walk'}
@@ -144,9 +120,10 @@ function step(dt){
   for(const s of G.sp){
     if(!s.armed){if(eb.hp/eb.max<s.below){s.armed=true;s.next=G.t}else continue}
     if(G.t>=s.next&&G.units.filter(u=>u.side<0).length<MAXUNITS&&G.units.filter(u=>u.type===s.type).length<(ENEMIES[s.type].limit||12)){
-      addUnit(s.type,-1,s.mult);s.next=s.every?G.t+s.every:Infinity;
+      if(!seen[s.type]&&debut[s.type]===G.i&&G.i&&!ENEMIES[s.type].boss&&G.i>=save.clear)emit({k:'new',d:ENEMIES[s.type]});
+      seen[s.type]=1;addUnit(s.type,-1,s.mult*(G.i<8||ENEMIES[s.type].boss?1:Math.min(1,.4+G.t/100)));s.next=s.every?G.t+s.every:Infinity;
       if(ENEMIES[s.type].boss){ // 보스 등장 충격파
-        G.shake=.6;sfx.boom();emit({k:'boss',t:0,d:2});
+        G.shake=.6;sfx.boom();emit({k:'boss',s:ENEMIES[s.type].name});
         for(const u of G.units)if(u.side>0&&u.hp>0&&u.x>G.s.len-450)knock(u,140);
       }
     }
@@ -179,6 +156,6 @@ function finish(win){
   if(!win)btn.push(['다시 도전',()=>start(G.i),1]);
   btn.push(['나가기',goHome]);
   const all=first&&save.clear===STAGES.length;
-  const g=G;setTimeout(()=>{if(G===g)dialog(win?(all?'냉장고 평정!':'승리!'):'패배…',
+  const g=G;setTimeout(()=>{if(G===g)dialog(win?(all?'분식 세계 평화!':'승리!'):'패배…',
     `동전 ${coin}개 획득${first?' (첫 클리어 2배)\n뽑기권 3장 획득':''}`+(opened.length?`\n새 분식 합류: ${opened.map(k=>ALLIES[k].name).join(', ')}`:'')+(win?'':'\n분식을 강화하고 다시 도전해 보세요.'),btn)},1300);
 }
