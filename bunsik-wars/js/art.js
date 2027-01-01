@@ -10,10 +10,12 @@ const MAT={
   soft: new T.MeshStandardMaterial({vertexColors:true,roughness:.62}),
   gloss:new T.MeshPhysicalMaterial({vertexColors:true,roughness:.28,clearcoat:.8,clearcoatRoughness:.18}),
   clear:new T.MeshPhysicalMaterial({vertexColors:true,roughness:.1,transparent:true,opacity:.55,side:T.DoubleSide,depthWrite:false}),
+  glass:new T.MeshPhysicalMaterial({vertexColors:true,roughness:.04,clearcoat:1,transparent:true,opacity:.2,depthWrite:false}),
   glow: new T.MeshBasicMaterial({vertexColors:true}),
   metal:new T.MeshStandardMaterial({vertexColors:true,roughness:.25,metalness:.85})
 };
 // 그림자는 단순한 타원체가 대신 드리운다(휴대폰 성능용)
+const FROST=new T.MeshPhysicalMaterial({color:'#8fd8ff',emissive:'#3aa0e0',emissiveIntensity:.35,roughness:.12,clearcoat:1});
 const PROXY=new T.MeshBasicMaterial({colorWrite:false,depthWrite:false}),proxyGeo=new T.SphereGeometry(1,14,10);
 const FLASH=new T.MeshStandardMaterial({color:'#ffffff',emissive:'#ff9a7a',emissiveIntensity:.75,roughness:.6});
 
@@ -97,7 +99,7 @@ class Kit{
     const root=new T.Group(),body=new T.Group();root.add(body);root.userData.p={};
     for(const [name,mats] of Object.entries(this.parts)){
       const g=new T.Group(),pv=pivots[name]||[0,0,0];g.position.set(...pv);g.name=name;
-      for(const [m,list] of Object.entries(mats)){const geo=T.mergeGeometries(list);geo.translate(-pv[0],-pv[1],-pv[2]);const me=new T.Mesh(geo,MAT[m]);me.castShadow=m!=='clear'&&m!=='glow';me.receiveShadow=me.castShadow;me.userData.m=MAT[m];g.add(me)}
+      for(const [m,list] of Object.entries(mats)){const geo=T.mergeGeometries(list);geo.translate(-pv[0],-pv[1],-pv[2]);const me=new T.Mesh(geo,MAT[m]);me.castShadow=m!=='clear'&&m!=='glass'&&m!=='glow';me.receiveShadow=me.castShadow;me.userData.m=MAT[m];g.add(me)}
       (/^foot/.test(name)?root:body).add(g);
     }
     body.name='torso';const bb=new T.Box3();for(const m of this.targets)bb.expandByObject(m);root.userData.bb=[...bb.min.toArray(),...bb.max.toArray()];return root;
@@ -266,5 +268,5 @@ const MODEL={
 };
 const protoCache={};
 function withProxy(o){const b=o.userData.bb,m=new T.Mesh(proxyGeo,PROXY);o.traverse(n=>{n.castShadow=false});m.castShadow=true;m.position.set((b[0]+b[3])/2,(b[1]+b[4])/2,(b[2]+b[5])/2);m.scale.set((b[3]-b[0])*.46,(b[4]-b[1])*.46,(b[5]-b[2])*.46);o.children.find(c=>c.name==='torso').add(m);return o}
-function makeModel(type){const p=protoCache[type]||(protoCache[type]=withProxy(MODEL[type]())),o=p.clone(true);o.userData={yaw:p.userData.yaw??.72};
+function makeModel(type){const p=protoCache[type]||(protoCache[type]=withProxy(dress(MODEL[type](),type))),o=p.clone(true);o.userData={yaw:p.userData.yaw??.72};
   o.userData.meshes=[];o.userData.part={};o.traverse(n=>{if(n.material===PROXY)return;if(n.isMesh){o.userData.meshes.push(n);n.userData={m:n.material}}else if(n.name)o.userData.part[n.name]=n});return o}
