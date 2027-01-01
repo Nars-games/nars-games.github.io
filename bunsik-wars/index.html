@@ -36,7 +36,7 @@ button:focus-visible{outline:3px solid #1c6fe0;outline-offset:2px}button:disable
 .stage em{grid-row:1/3;width:46px;height:52px;border-radius:13px;display:grid;place-items:center;font-style:normal;font-size:25px;color:#fff;-webkit-text-stroke:5px var(--ink);paint-order:stroke fill}
 .stage b{font-weight:400;font-size:17px;line-height:1.15}.stage span{font-size:14px;color:#8a5a3c}
 .stage p{grid-column:1/-1;margin:7px 0 0;display:flex;gap:3px;height:34px}.stage p img{width:34px;height:34px}.stage.lock img{filter:brightness(0);opacity:.28}
-#p-stage nav{grid-column:1/-1;display:flex;gap:7px}#p-stage nav button{flex:1;min-height:44px;padding:6px 0;font-size:17px;background:#f7e5c0;box-shadow:none;color:#84583a}#p-stage nav [aria-pressed=true]{background:var(--ink);color:#ffe17a}
+#p-stage nav{grid-column:1/-1;display:grid;grid-template-columns:repeat(5,1fr);gap:7px}#p-stage nav button{min-height:44px;padding:6px 0;font-size:17px;background:#f7e5c0;box-shadow:none;color:#84583a}#p-stage nav [aria-pressed=true]{background:var(--ink);color:#ffe17a}
 .stage.next{background:var(--yel);box-shadow:0 4px 0 var(--yel2)}.stage.next span{color:#6d3a10}
 .stage.lock{background:#f3e3c3;box-shadow:none;color:#8d7150}.stage.lock span{color:#8d7150}.stage.lock em{filter:grayscale(.8);opacity:.6}
 #p-stage h2{grid-column:1/-1;margin:6px 0 -3px;font-weight:400;font-size:19px;color:var(--red)}
@@ -124,8 +124,10 @@ button.tile:active:not(:disabled),button.slot:active{box-shadow:none}
 <script src="js/art.js"></script>
 <script src="js/art2.js"></script>
 <script src="js/art3.js"></script>
-<script src="js/grade.js"></script>
 <script src="js/places.js"></script>
+<script src="js/art4.js"></script>
+<script src="js/places2.js"></script>
+<script src="js/grade.js"></script>
 <script src="js/world.js"></script>
 <script src="js/gacha.js"></script>
 <script src="js/main.js"></script>

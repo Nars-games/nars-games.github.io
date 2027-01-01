@@ -1,7 +1,8 @@
 'use strict';
-/* 적 24종과 스테이지 40개(8개씩 5장)
+/* 적 39종과 스테이지 80개(8개씩 10장)
  limit 동시에 나올 수 있는 수 / gain 처치 보상 / fx 상태이상(아군과 같은 규칙)
- armor 받는 피해 감소 / dodge 회피 확률 / split 쓰러지면 작게 나뉨 / boom 쓰러질 때 주변 폭발 */
+ armor 받는 피해 감소 / dodge 회피 확률 / split 쓰러지면 작게 나뉨 / boom 쓰러질 때 주변 폭발
+ revive 한 번 부활 / rage 체력이 절반 아래면 단단해짐 / summon 공격할 때마다 부하 소환 / hover 떠다님 */
 const ENEMIES={
   mold:    {name:'곰팡이',    hp:90,  atk:9,  range:36,speed:34,every:1.3,wind:.3,kb:3,gain:25,size:.95},
   fly:     {name:'초파리',    hp:70,  atk:11, range:36,speed:95,every:.8,wind:.15,kb:2,gain:30,size:.8},
@@ -21,14 +22,29 @@ const ENEMIES={
   cola:    {name:'김빠진 콜라',hp:300,atk:42, range:225,speed:22,every:3.4,wind:.6,kb:3,gain:130,size:1.2,limit:2,tip:'아주 멀리서 쏴요'},
   jelly:   {name:'초록 곰젤리',hp:520,atk:22, range:38,speed:32,every:1.6,wind:.35,kb:2,gain:90,size:1.2,split:1,limit:5,tip:'큰 덩치가 둘로 나뉘어요'},
   chili:   {name:'화난 고추', hp:340, atk:34, range:38,speed:50,every:1.4,wind:.3,kb:2,gain:100,size:1.1,limit:4,boom:1,tip:'쓰러질 때 폭발해요'},
+  lunch:   {name:'상한 도시락',hp:700,atk:26, range:40,speed:24,every:1.8,wind:.4,kb:2,gain:120,size:1.15,limit:4,rage:1,tip:'체력이 줄면 더 단단해져요'},
+  icecup:  {name:'냉동 얼음컵',hp:380,atk:24, range:38,speed:42,every:1.7,wind:.35,kb:2,gain:90,size:1.05,limit:4,fx:{stun:[.25,1]},tip:'차가워서 얼어붙게 해요'},
+  icicle:  {name:'고드름 자객',hp:220,atk:36, range:40,speed:90,every:1.2,wind:.22,kb:2,gain:65,size:1,limit:6,fx:{crit:.35},tip:'재빠른 치명타를 조심하세요'},
+  snowman: {name:'삐뚤이 눈사람',hp:420,atk:26,range:150,speed:22,every:2.8,wind:.5,kb:2,gain:120,size:1.2,limit:3,fx:{slow:[.5,2]},tip:'눈덩이를 던져 느리게 해요'},
+  coal:    {name:'성난 숯불',  hp:400,atk:32, range:38,speed:46,every:1.5,wind:.3,kb:2,gain:100,size:1.05,limit:5,boom:1,tip:'꺼질 때 폭발해요'},
+  oil:     {name:'튀는 기름방울',hp:330,atk:20,range:36,speed:66,every:1.3,wind:.25,kb:2,gain:70,size:1.05,limit:5,split:1,dodge:.15,tip:'미끄럽고, 쓰러지면 나뉘어요'},
+  ghost:   {name:'유령 식판',  hp:360,atk:26, range:40,speed:48,every:1.5,wind:.3,kb:2,gain:100,size:1.1,limit:5,revive:1,hover:1,tip:'쓰러져도 한 번 되살아나요'},
+  sprout:  {name:'웃자란 콩나물',hp:300,atk:36,range:205,speed:24,every:3.2,wind:.55,kb:3,gain:120,size:1.2,limit:3,tip:'길쭉해서 멀리까지 때려요'},
+  alien:   {name:'외계 포자',  hp:480,atk:28, range:120,speed:34,every:2.3,wind:.45,kb:2,gain:115,size:1.15,limit:3,fx:{stun:[.25,.9]},tip:'최면 광선으로 멈추게 해요'},
+  ufo:     {name:'해충 비행접시',hp:360,atk:34,range:140,speed:60,every:2.2,wind:.4,kb:2,gain:110,size:1.1,limit:4,dodge:.15,hover:1,tip:'날아다니며 멀리서 쏴요'},
   king:    {name:'대왕 곰팡이',hp:4200,atk:135,range:95, speed:13,every:3.2,wind:.8,kb:4,gain:800,size:2.3,area:1,boss:1,limit:1},
   ratking: {name:'쥐 대왕',   hp:4600,atk:125,range:80, speed:22,every:2.6,wind:.6,kb:4,gain:900,size:2.1,area:1,boss:1,limit:1,fx:{crit:.2}},
   queen:   {name:'독버섯 여왕',hp:4800,atk:105,range:145,speed:12,every:3.4,wind:.8,kb:4,gain:950,size:1.9,area:1,boss:1,limit:1,fx:{slow:[.5,2]}},
   octo:    {name:'하수구 문어',hp:5800,atk:130,range:125,speed:14,every:3.2,wind:.8,kb:4,gain:1000,size:2,area:1,boss:1,limit:1,fx:{stun:[.3,1]}},
   robot:   {name:'불량식품 로봇',hp:5200,atk:150,range:95,speed:14,every:3.2,wind:.8,kb:3,gain:1100,size:1.9,area:1,boss:1,limit:1,armor:.35},
+  vend:    {name:'자판기 대왕',hp:6000,atk:140,range:130,speed:13,every:3.4,wind:.8,kb:3,gain:1300,size:1.9,area:1,boss:1,limit:1,armor:.2,summon:'germ'},
+  penguin: {name:'얼음 펭귄 황제',hp:6500,atk:140,range:110,speed:16,every:3,wind:.7,kb:4,gain:1400,size:2,area:1,boss:1,limit:1,fx:{stun:[.3,1],slow:[.4,2]}},
+  golem:   {name:'용암 골렘', hp:7000,atk:175,range:95, speed:11,every:3.4,wind:.85,kb:2,gain:1500,size:1.9,area:1,boss:1,limit:1,armor:.2,rage:1},
+  witch:   {name:'급식실 마녀',hp:6000,atk:130,range:165,speed:14,every:3.2,wind:.8,kb:4,gain:1600,size:1.9,area:1,boss:1,limit:1,summon:'fly',fx:{slow:[.4,2]}},
+  emperor: {name:'우주 곰팡이 황제',hp:10000,atk:185,range:150,speed:12,every:3.2,wind:.8,kb:5,gain:2500,size:2.4,area:1,boss:1,limit:1,armor:.15,summon:'mold',fx:{stun:[.2,.8]}},
   demon:   {name:'곰팡이 대마왕',hp:8500,atk:170,range:140,speed:12,every:3.2,wind:.8,kb:5,gain:1500,size:2.3,area:1,boss:1,limit:1,fx:{slow:[.4,2]}}
 };
-const CHAPS=['냉장고 대소동','곰팡이의 역습','골목 쓰레기장','지하 하수구','불량식품 공장'];
+const CHAPS=['냉장고 대소동','곰팡이의 역습','골목 쓰레기장','지하 하수구','불량식품 공장','한밤의 편의점','얼음 동굴','부글부글 화산','유령 급식실','우주 곰팡이 별'];
 // 등장: [종류, 첫 등장(초), 반복(초, 0=1회), 배율, 기지 체력이 이 비율 이하일 때부터]
 const STAGES=[
   {name:'냉장고 문틈', len:900, hp:500, win:120,sp:[['mold',3,6.5,1]]},
@@ -73,10 +89,50 @@ const STAGES=[
   ['색소 탱크',[['jelly',3,7],['mosq',8,4],['sponge',14,14],['chili',18,9]]],
   ['과자 부스러기 산',[['roach',3,3.4],['chili',10,8],['hair',16,11]],['octo',35,60]],
   ['공장 심장부',[['candy',3,3.6],['chili',10,8],['cola',16,13],['jelly',20,10]],['robot',30,60]],
-  ['대마왕의 옥좌',[['germ',3,3.4],['candy',8,5],['chili',14,9],['cola',20,14]],['demon',25,70]]
+  ['대마왕의 옥좌',[['germ',3,3.4],['candy',8,5],['chili',14,9],['cola',20,14]],['demon',25,70]],
+  ['자정의 계산대',[['lunch',3,9],['fishbone',6,4.5]]],
+  ['얼음컵 진열대',[['icecup',3,6],['candy',8,5]]],
+  ['컵라면 산',[['germ',3,3.4],['lunch',10,9],['cola',18,14]]],
+  ['폐기 상자',[['roach',3,3.6],['lunch',8,8],['onion',16,11]]],
+  ['고장 난 자판기',[['icecup',3,6],['cola',14,13]],['vend',0,0,.9]],
+  ['냉동 코너',[['icecup',3,5.5],['mosq',8,4],['milk',16,11]]],
+  ['창고 정리',[['can',4,12],['rat',8,6],['lunch',12,9]]],
+  ['자판기 대왕의 밤',[['icecup',3,5.5],['lunch',10,9],['candy',14,5.5]],['vend',30,70]],
+  ['서리 입구',[['icicle',3,4.5],['snowman',14,12]]],
+  ['미끄럼 비탈',[['icicle',3,4],['icecup',8,6]]],
+  ['눈사람 마을',[['snowman',4,10],['germ',6,3.6],['icicle',14,6]]],
+  ['얼어붙은 호수',[['fishbone',3,4],['snowman',10,11],['can',16,13]]],
+  ['고드름 천장',[['icicle',3,3.6],['hair',14,13]],['penguin',0,0,.9]],
+  ['얼음 미로',[['icecup',3,5.5],['snowman',10,11],['sponge',18,17]]],
+  ['눈보라 고개',[['icicle',3,4],['mosq',8,4],['snowman',14,11]]],
+  ['펭귄 황제의 궁전',[['icicle',3,4.5],['icecup',10,7],['snowman',16,12]],['penguin',30,70]],
+  ['검은 재 언덕',[['coal',4,6.5],['roach',6,4]]],
+  ['기름 웅덩이',[['oil',3,5],['coal',14,8]]],
+  ['고추 기름 골짜기',[['chili',4,7],['oil',8,6]]],
+  ['숯불 다리',[['coal',3,6],['cola',14,14],['candy',8,5]]],
+  ['용암 폭포',[['oil',3,5],['lunch',10,10]],['golem',0,0,.9]],
+  ['그을린 동굴',[['coal',3,6],['hair',12,12],['oil',16,7]]],
+  ['분화구 길',[['chili',4,8],['coal',10,8],['sprout',16,13]]],
+  ['골렘의 심장',[['oil',3,6],['coal',12,10],['chili',20,14]],['golem',45,100]],
+  ['불 꺼진 복도',[['ghost',3,6],['roach',8,4.5]]],
+  ['콩나물 교실',[['sprout',5,11],['ghost',8,7]]],
+  ['급식 줄',[['lunch',3,9],['sprout',12,12],['germ',6,4]]],
+  ['과학실의 비밀',[['jelly',3,7],['ghost',10,7],['sponge',18,18]]],
+  ['마녀의 조리실',[['ghost',3,6],['sprout',14,13]],['witch',0,0,.9]],
+  ['음악실 소동',[['ghost',3,6],['mosq',8,4],['onion',16,12]]],
+  ['달빛 운동장',[['rat',3,5.5],['sprout',10,12],['ghost',14,7]]],
+  ['한밤의 급식',[['ghost',3,6],['lunch',10,10],['sprout',16,13]],['witch',30,75]],
+  ['착륙 지점',[['alien',4,9],['germ',5,3.6]]],
+  ['비행접시 떼',[['ufo',4,8],['icicle',8,6]]],
+  ['포자 숲',[['alien',4,9],['broccoli',8,7],['ufo',16,11]]],
+  ['별똥별 들판',[['coal',3,6.5],['ufo',12,10]]],
+  ['중력 이상 지대',[['alien',4,9],['jelly',10,9]],['robot',0,0,.9]],
+  ['은하수 다리',[['ufo',4,9],['ghost',8,7],['oil',14,7]]],
+  ['황제의 친위대',[['alien',4,10],['ufo',12,11],['can',16,14]],['demon',35,90]],
+  ['우주 곰팡이 황제',[['ufo',4,10],['alien',12,12],['ghost',8,8]],['emperor',25,90]]
 ].forEach(([name,en,boss],j)=>{
-  const i=16+j,m=7.6*Math.pow(1.036,j),r=x=>Math.round(x*100)/100,sp=en.map(([t,a,e])=>[t,a,e,r(m*(ENEMIES[t].hp>500?.92:1))]);
+  const i=16+j,m=j<24?7.6*Math.pow(1.036,j):18.5*Math.pow(1.031,j-24),r=x=>Math.round(x*100)/100,sp=en.map(([t,a,e])=>[t,a,e,r(m*(ENEMIES[t].hp>500?.92:1))]);
   if(boss)sp.push([boss[0],boss[1],boss[2],r(m*.36),boss[3]??1]);
-  STAGES.push({name,len:1400+(j%8)*20,hp:Math.round(30000*Math.pow(1.045,j)/500)*500,win:2500+j*200,sp});
+  STAGES.push({name,len:1400+(j%8)*20,hp:Math.round((j<24?30000*Math.pow(1.045,j):84000*Math.pow(1.025,j-24))/500)*500,win:2500+j*200,sp});
 });
 const debut={};STAGES.forEach((s,i)=>s.sp.forEach(([t])=>{debut[t]??=i})); // 각 적이 처음 나오는 스테이지

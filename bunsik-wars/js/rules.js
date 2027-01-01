@@ -1,6 +1,6 @@
 'use strict';
 /* 저장, 소리, 전투 규칙. 아군은 units.js, 적과 스테이지는 stages.js */
-const MAXLV=20, MAXW=8, MAXUNITS=40, BASEX=70, CANNON_CD=40;
+const MAXLV=30, MAXW=8, MAXUNITS=40, BASEX=70, CANNON_CD=40;
 const grow=lv=>1+.2*(lv-1), MAXPLUS=10, SLOTS=8;
 const power=k=>grow(save.lv[k])*(1+.07*(save.own[k]||0)); // 강화 레벨 × 합체(중복) 보너스
 const UPBASE={base:90,N:50,R:80,SR:130,SSR:200,L:300};
@@ -43,7 +43,7 @@ const emit=e=>{if(events.length<200)events.push(e)};
 const walletRate=()=>14+8*G.wl, walletMax=()=>250+300*(G.wl-1), walletCost=()=>60+70*(G.wl-1);
 function start(i){
   const s=STAGES[i],b=Math.round(1000*grow(save.lv.base));
-  G={i,s,t:0,money:100+i*25,wl:1+(i/8|0),cd:{},charge:0,units:[],shake:0,over:0,
+  G={i,s,t:0,money:100+i*25,wl:Math.min(6,1+(i/8|0)),cd:{},charge:0,units:[],shake:0,over:0,
     base:{1:{hp:b,max:b,hit:0},[-1]:{hp:s.hp,max:s.hp,hit:0}},
     sp:s.sp.map(([type,first,every,mult,below=1])=>({type,every,mult,below,next:first,armed:below>=1}))};
   events.length=0;seen={};onStart();
@@ -70,7 +70,8 @@ function fireCannon(){
 function knock(u,dist){u.st='kb';u.tm=.4;u.kbv=dist/.4}
 function hurt(u,n){
   if(u.hp<=0)return;
-  u.hp-=n*(1-(u.d.armor||0))/(u.side>0?heat():1);u.hit=.12;
+  u.hp-=n*(1-(u.d.armor||0))/(u.side>0?heat():u.d.rage&&u.hp<u.max*.5?1.6:1);u.hit=.12;
+  if(u.hp<=0&&u.d.revive&&!u.back){u.back=1;u.hp=u.max*.5;u.kbLeft=1;knock(u,60);emit({k:'txt',s:'부활!',c:'#d8ccff',plain:1,x:u.x,y:55});return}
   if(u.hp<=0){u.st='dead';u.tm=.35;if(u.side<0){const gn=u.mini?Math.round(u.d.gain*.25):u.d.gain;
     if(u.d.split&&!u.mini)for(const q of [-16,16])addUnit(u.type,-1,u.mult*.35,{mini:1,x:Math.max(BASEX,Math.min(G.s.len-BASEX,u.x+q)),row:Math.max(0,Math.min(16,u.row+q/4))});
     if(u.d.boom){G.shake=Math.max(G.shake,.25);sfx.boom();emit({k:'pow',x:u.x,y:30,r:32,c:'#ff7a2e'});for(const a of G.units)if(a.side>0&&a.hp>0&&Math.abs(a.x-u.x)<75)hurt(a,u.atk*1.8)}
@@ -107,6 +108,7 @@ function strike(u){
   }
   if(f.heal)for(const a of G.units)if(a.side===u.side&&a.hp>0&&a.hp<a.max&&Math.abs(a.x-u.x)<170){a.hp=Math.min(a.max,a.hp+f.heal*u.mult);emit({k:'heal',x:a.x})}
   if(u.d.boss)G.shake=.25;
+  if(u.d.summon&&G.units.filter(a=>a.side<0).length<18)addUnit(u.d.summon,-1,u.mult*2,{x:Math.min(G.s.len-BASEX,u.x+30)}); // 보스가 부하를 부른다
   sfx.hit();
 }
 function step(dt){
