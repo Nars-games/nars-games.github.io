@@ -2,7 +2,10 @@
 /* 저장, 소리, 전투 규칙. 아군은 units.js, 적과 스테이지는 stages.js */
 const MAXLV=30, MAXW=8, MAXUNITS=40, BASEX=70, CANNON_CD=40;
 const grow=lv=>1+.2*(lv-1), MAXPLUS=10, SLOTS=8;
-const power=k=>grow(save.lv[k])*(1+.07*(save.own[k]||0)); // 강화 레벨 × 합체(중복) 보너스
+// 함께 성장: 상위 8명 중 가장 낮은 레벨까지는 나머지도 따라온다. 상대에 맞춰 편성을 바꿔도 손해가 없다
+const mate=()=>KEYS.filter(k=>k in save.own).map(k=>save.lv[k]).sort((a,b)=>b-a)[SLOTS-1]||1;
+const lvOf=k=>k==='base'?save.lv.base:Math.max(save.lv[k],mate());
+const power=k=>grow(lvOf(k))*(1+.07*(save.own[k]||0)); // 강화 레벨 × 합체(중복) 보너스
 const UPBASE={base:90,N:50,R:80,SR:130,SSR:200,L:300};
 const upCost=(k,lv)=>Math.round(UPBASE[k==='base'?k:ALLIES[k].rar]*Math.pow(lv,1.25)/10)*10;
 
@@ -33,7 +36,7 @@ function beep(f,f2,d,type='square',v=.05){
     o.connect(g).connect(ac.destination);o.start();o.stop(t+d)}catch(e){}
 }
 const sfx={spawn:()=>beep(320,620,.12),hit:()=>{const n=performance.now();if(n-lastHit>60){lastHit=n;beep(190,80,.08,'triangle',.09)}},
-  up:()=>beep(500,1000,.18),boom:()=>beep(160,35,.7,'sawtooth',.1),win:()=>[523,659,784,1047].forEach((f,i)=>setTimeout(beep,i*130,f,f,.2)),
+  up:()=>beep(500,1000,.18),warn:()=>[0,1,2].forEach(i=>setTimeout(beep,i*170,880,620,.14,'sawtooth',.06)),boom:()=>beep(160,35,.7,'sawtooth',.1),win:()=>[523,659,784,1047].forEach((f,i)=>setTimeout(beep,i*130,f,f,.2)),
   lose:()=>[392,330,262].forEach((f,i)=>setTimeout(beep,i*200,f,f*.9,.28))};
 
 /* ───────── 전투 규칙 ───────── */
@@ -43,7 +46,7 @@ const emit=e=>{if(events.length<200)events.push(e)};
 const walletRate=()=>14+8*G.wl, walletMax=()=>250+300*(G.wl-1), walletCost=()=>60+70*(G.wl-1);
 function start(i,st){ // st가 있으면 스토리 전투: 편성과 세기가 정해져 있다
   const s=st||STAGES[i],cl=st?st.pw:grow(save.lv.base),b=Math.round(1000*cl);
-  G={i,s,cl,deck:st?st.deck:save.deck,t:0,money:st?250:100+i*25,wl:st?2:Math.min(6,1+(i/8|0)),cd:{},charge:0,units:[],shake:0,over:0,
+  G={i,s,cl,ult:st?STORY.findIndex(e=>e.name===st.name)>=5:i>=10,deck:st?st.deck:save.deck,t:0,money:st?250:100+i*25,wl:st?2:Math.min(6,1+(i/8|0)),cd:{},charge:0,units:[],shake:0,over:0,
     base:{1:{hp:b,max:b,hit:0},[-1]:{hp:s.hp,max:s.hp,hit:0}},
     sp:s.sp.map(([type,first,every,mult,below=1])=>({type,every,mult:mult*(s.dif||1),below,next:first,armed:below>=1}))};
   events.length=0;seen={};onStart();
@@ -64,20 +67,20 @@ function upWallet(){
 function fireCannon(){
   if(!G||G.over||paused||G.charge<CANNON_CD)return false;
   G.charge=0;G.shake=.5;sfx.boom();emit({k:'wave',x:BASEX,t:0,d:.8});
-  for(const u of G.units)if(u.side<0){hurt(u,60*G.cl);if(u.hp>0)knock(u,70)}
+  for(const u of G.units)if(u.side<0){const cut=u.st==='ult';if(cut){u.st='walk';u.ult=ULT.every;u.stun=4;emit({k:'cut',x:u.x})}hurt(u,60*G.cl);if(u.hp>0&&!cut)knock(u,70)}
   return true;
 }
 function knock(u,dist){u.st='kb';u.tm=.4;u.kbv=dist/.4}
 function hurt(u,n){
   if(u.hp<=0)return;
-  u.hp-=n*(1-(u.d.armor||0))/(u.side>0?heat():u.d.rage&&u.hp<u.max*.5?1.6:1);u.hit=.12;
+  u.hp-=n*(1-(u.d.armor||0))/(u.d.rage&&u.hp<u.max*.5?1.6:1);u.hit=.12;
   if(u.hp<=0&&u.d.revive&&!u.back){u.back=1;u.hp=u.max*.5;u.kbLeft=1;knock(u,60);emit({k:'txt',s:'부활!',c:'#d8ccff',plain:1,x:u.x,y:55});return}
   if(u.hp<=0){u.st='dead';u.tm=.35;if(u.side<0){if(u.d.boss)G.slain=1;const gn=u.mini?Math.round(u.d.gain*.25):u.d.gain;
     if(u.d.split&&!u.mini)for(const q of [-16,16])addUnit(u.type,-1,u.mult*.35,{mini:1,x:Math.max(BASEX,Math.min(G.s.len-BASEX,u.x+q)),row:Math.max(0,Math.min(16,u.row+q/4))});
     if(u.d.boom){G.shake=Math.max(G.shake,.25);sfx.boom();emit({k:'pow',x:u.x,y:30,r:32,c:'#ff7a2e'});for(const a of G.units)if(a.side>0&&a.hp>0&&Math.abs(a.x-u.x)<75)hurt(a,u.atk*1.8)}
     G.money=Math.min(walletMax(),G.money+gn);emit({k:'txt',s:'+'+gn,x:u.x,y:70*u.d.size,t:0,d:.9})}return}
   const left=Math.ceil(u.hp/u.max*u.d.kb);
-  if(left<u.kbLeft){u.kbLeft=left;knock(u,45)}
+  if(left<u.kbLeft){u.kbLeft=left;if(u.st!=='ult')knock(u,45)}
 }
 const baseX=side=>side>0?BASEX:G.s.len-BASEX;
 function inRange(u){ // 가까운 순으로 정렬된 적 + 상대 성
@@ -88,23 +91,30 @@ function inRange(u){ // 가까운 순으로 정렬된 적 + 상대 성
   if((baseX(-u.side)-u.x)*u.side<=u.d.range)out.push(null); // null = 성
   return out;
 }
-// 매운맛 타임: 오래 끌면 아군이 계속 세져(공격력↑ 받는 피해↓) 교착이 풀린다
-const HOT=150,heat=()=>G.t>HOT?1+(G.t-HOT)/70+Math.max(0,(G.t-240)/50)**2:1;
+// 결전의 시간: 오래 끌면 양쪽 공격력이 똑같이 올라 반드시 승부가 난다. 아군만 봐주지 않는다
+const HOT=180,heat=()=>G.t>HOT?1+(G.t-HOT)/50:1;
+// 보스 필살기: 힘을 모으는 동안 국물 대포로 맞히면 끊긴다. 못 끊으면 앞줄이 무너진다
+const ULT={first:12,every:46,wind:3.5,range:430,dmg:.75,base:.12};
+function blast(u){
+  G.shake=.8;sfx.boom();emit({k:'blast',x:u.x});
+  for(const a of G.units)if(a.side>0&&a.hp>0&&Math.abs(a.x-u.x)<ULT.range){hurt(a,a.max*ULT.dmg/(1-(a.d.armor||0)));if(a.hp>0)knock(a,150)}
+  if(u.x-BASEX<ULT.range){const b=G.base[1];b.hp=Math.max(0,b.hp-b.max*ULT.base);b.hit=.3}
+}
 function strike(u){
   let t=inRange(u);if(!t.length)return;
   if(!u.d.area)t=t.slice(0,1);
   const f=u.d.fx||{};
   for(const e of t){
     const x=e?e.x:baseX(-u.side);
-    const crit=f.crit&&Math.random()<f.crit,n=u.atk*(crit?2.5:1)*(u.side>0?heat():1);
+    const crit=f.crit&&Math.random()<f.crit,edge=e&&u.side>0&&u.d.ty===e.d.ty,n=u.atk*(crit?2.5:1)*heat()*(edge?EDGE/(1-(e.d.armor||0)):e&&u.side>0?OFF:1)*(e&&u.side<0&&u.d.ty===e.d.ty?GUARD:1);
     if(crit)emit({k:'txt',s:'치명타!',c:'#ff7a5c',plain:1,x,y:55});
-    if(e&&e.d.dodge&&Math.random()<e.d.dodge){emit({k:'txt',s:'회피!',c:'#bfe9ff',plain:1,x,y:45});continue}
+    if(e&&e.d.dodge&&!edge&&Math.random()<e.d.dodge){emit({k:'txt',s:'회피!',c:'#bfe9ff',plain:1,x,y:45});continue}
     if(e){hurt(e,n);if(e.hp>0){const B=e.d.boss?.4:1; // 보스는 상태이상이 짧고 밀리지 않는다
       if(f.slow&&Math.random()<f.slow[0])e.slow=Math.max(e.slow,f.slow[1]*B);
-      if(f.stun&&Math.random()<f.stun[0]){e.stun=Math.max(e.stun,f.stun[1]*B);if(e.st==='wind')e.st='walk'}
+      if(f.stun&&e.st!=='ult'&&Math.random()<f.stun[0]){e.stun=Math.max(e.stun,f.stun[1]*B);if(e.st==='wind')e.st='walk'}
       if(f.push&&!e.d.boss&&Math.random()<f.push)knock(e,90)}}
     else{const b=G.base[-u.side];b.hp=Math.max(u.side>0&&(G.s.goal?.[0]||'base')!=='base'?1:0,b.hp-n);b.hit=.12}
-    emit({k:'pow',x:x+(Math.random()-.5)*16,y:25+Math.random()*20,t:0,d:.22,r:u.d.area?20:13});
+    emit({k:'pow',x:x+(Math.random()-.5)*16,y:25+Math.random()*20,t:0,d:.22,r:u.d.area?20:13,c:edge?'#8af0ff':undefined});
   }
   if(f.heal)for(const a of G.units)if(a.side===u.side&&a.hp>0&&a.hp<a.max&&Math.abs(a.x-u.x)<170){a.hp=Math.min(a.max,a.hp+f.heal*u.mult);emit({k:'heal',x:a.x})}
   if(u.d.boss)G.shake=.25;
@@ -131,10 +141,12 @@ function step(dt){
     }
   }
   for(const u of G.units){
+    if(u.d.boss&&G.ult&&u.hp>0&&u.st!=='ult'&&G.units.some(a=>a.side>0&&a.hp>0&&u.x-a.x<300)){u.ult=(u.ult??ULT.first)-dt;if(u.ult<=0&&(u.st==='walk'||u.st==='wind')&&!(u.stun>0)){u.st='ult';u.tm=ULT.wind;emit({k:'ult',s:u.d.name});sfx.warn()}}
     u.hit=Math.max(0,u.hit-dt);u.slow=Math.max(0,u.slow-dt);u.ph+=dt;const sl=u.slow>0?.5:1;u.wait=Math.max(0,u.wait-dt*sl);
     if(u.st==='dead'||u.st==='kb'){
       u.tm-=dt;
       if(u.st==='kb'){const nx=u.x-u.side*u.kbv*dt;u.x=Math.max(BASEX,Math.min(G.s.len-BASEX,nx));if(u.tm<=0)u.st='walk'}
+    }else if(u.st==='ult'){u.idle=true;u.tm-=dt;if(u.tm<=0){u.st='walk';u.ult=ULT.every;u.lunge=.15;blast(u)}
     }else if(u.stun>0){u.stun-=dt;u.idle=true
     }else if(u.st==='wind'){
       u.tm-=dt;if(u.tm<=0){strike(u);u.st='walk';u.wait=u.d.every-u.d.wind;u.lunge=.15}
@@ -155,10 +167,10 @@ function finish(win){
   save.coins+=coin;if(first){save.clear++;save.tix+=3;opened.forEach(gain)}store();
   win?sfx.win():sfx.lose();
   const btn=[];
-  if(win&&G.i+1<STAGES.length)btn.push(['다음 스테이지',()=>start(G.i+1),1]);
-  if(!win)btn.push(['다시 도전',()=>start(G.i),1]);
+  if(win&&G.i+1<STAGES.length)btn.push(['다음 스테이지',()=>{const i=G.i+1;goHome();chap=i/8|0;renderHome();brief(i)},1]);
+  if(!win)btn.push(['다시 준비하기',()=>{const i=G.i;goHome();brief(i)},1]);
   btn.push(['나가기',goHome]);
   const all=first&&save.clear===STAGES.length;
   const g=G;setTimeout(()=>{if(G===g)dialog(win?(all?'분식 세계 평화!':'승리!'):'패배…',
-    `동전 ${coin}개 획득${first?' (첫 클리어 2배)\n뽑기권 3장 획득':''}`+(opened.length?`\n새 분식 합류: ${opened.map(k=>ALLIES[k].name).join(', ')}`:'')+(win?'':'\n분식을 강화하고 다시 도전해 보세요.'),btn)},1300);
+    `동전 ${coin}개 획득${first?' (첫 클리어 2배)\n뽑기권 3장 획득':''}`+(opened.length?`\n새 분식 합류: ${opened.map(k=>ALLIES[k].name).join(', ')}`:'')+(win?'':'\n적의 종류에 맞춰 편성을 바꿔 보세요.'),btn)},1300);
 }

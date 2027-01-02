@@ -217,7 +217,9 @@ function play(e){
     fx(new T.Mesh(dropGeo,colMat(c)),e.d,(o,p)=>{const q=Math.max(0,(p-.35)/.65);o.visible=p>.35;o.position.set(a+(b-a)*q,.75*v.size*(1-q)+.5*q+Math.sin(q*3.14)*.7,v.z+.2);o.scale.set(big*1.5,big,big)})}
   else if(e.k==='heal'){for(let i=0;i<3;i++){const X=x+(Math.random()-.5)*.8;fx(spr(txtTex('+ ','#8ff07a'),X,.6,1.2,{top:1}),.8,(o,p)=>{o.position.y=.5+p*1.2;o.scale.set(1.5,.56,1);o.material.opacity=1-p},i*.08)}}
   else if(e.k==='wave'){waveProto=waveProto||makeWave();const a=BASEX/U,L=(worldLen-2*BASEX)/U;fx(waveProto.clone(true),1.05,(o,p)=>{const X=a+p*(L+1);o.position.set(X,0,.2);o.scale.set(1,Math.min(1,p*6)*Math.min(1,(1-p)*5)*(1+.06*Math.sin(p*30))+.001,1);if(!calm&&Math.random()<.6)spray(X+1,1.9,.8,'#ffb648',2,1.2,.1)})}
-  else if(e.k==='boss'||e.k==='hot'||e.k==='new'){const b=$('banner');if(e.k==='new'&&!b.hidden)return;b.innerHTML=e.k==='hot'?'매운맛 타임! 분식들이 강해진다':e.k==='new'?`${e.d.name} 첫 등장${e.d.tip?`<small>${e.d.tip}</small>`:''}`:e.s+' 등장!';b.hidden=false;b.classList.remove('go');void b.offsetWidth;b.classList.add('go');clearTimeout(banT);banT=setTimeout(()=>{b.hidden=true},2200);if(e.k==='boss')puffs((worldLen-BASEX)/U-.5,1.5,.5,9,2.6)}
+  else if(e.k==='cut')fx(spr(txtTex('차단!','#8af0ff'),x,2.4,1.5,{top:1}),1.4,(o,p)=>{const q=1-(1-Math.min(1,p*4))**3;o.position.y=2+q*.7;o.scale.set(3*q,1.12*q,1);o.material.opacity=Math.min(1,(1-p)*3)}),$('banner').hidden=true;
+  else if(e.k==='blast'){puffs(x-1,.8,.6,16,4);for(let i=0;i<5;i++)fx(spr(TX.burst,x-i*2,1,.9,{top:1}),.45,(o,p)=>{o.scale.setScalar(.6+p*3.4);o.material.opacity=1-p*p},i*.07);spray(x-2,1.2,.8,'#ff5a8a',26,2.2,.13)}
+  else if(e.k==='boss'||e.k==='hot'||e.k==='new'||e.k==='ult'){const b=$('banner');if(e.k==='new'&&!b.hidden)return;b.innerHTML=e.k==='ult'?`${e.s} 필살기!<small>국물 대포를 쏴서 끊으세요</small>`:e.k==='hot'?'결전의 시간!<small>양쪽 모두 공격력이 올라가요</small>':e.k==='new'?`${e.d.name} 첫 등장${e.d.tip?`<small>${e.d.tip}</small>`:''}`:e.s+' 등장!';b.hidden=false;b.classList.remove('go');void b.offsetWidth;b.classList.add('go');clearTimeout(banT);banT=setTimeout(()=>{b.hidden=true},2200);if(e.k==='boss')puffs((worldLen-BASEX)/U-.5,1.5,.5,9,2.6)}
 }
 function tickFx(dt){for(let i=fxs.length-1;i>=0;i--){const e=fxs[i];e.t+=dt;if(e.t<0)continue;e.o.visible=true;const p=e.t/e.d;if(p>=1){fxRoot.remove(e.o);if(e.o.userData.own)e.o.material.dispose();fxs.splice(i,1)}else e.f(e.o,p,e.t)}}
 let steamT=0;
@@ -237,6 +239,7 @@ function pose(u,v,dt){
   if(win){y=Math.abs(Math.sin(v.ph*6))*.4;sq=1+Math.cos(v.ph*12)*.06}
   if(u.lunge>.1)v.l=1;v.l=Math.max(0,v.l-dt*4);
   if(u.st==='wind'){const p=1-u.tm/u.d.wind;lean=-.3*p;sq=1-.12*p;x=-.12*p}
+  if(u.st==='ult'){const p=1-u.tm/ULT.wind;x=Math.sin(clock*70)*.05*p;lean=-.25*p;sq=1+.16*p;if(!calm&&Math.random()<dt*22)spray(u.x/U,.8*sz,v.z+.5,'#ff5a8a',2,1.3,.1)}
   if(v.l>0){const q=Math.sin(v.l*Math.PI*.5);lean=.42*q;x=.28*q;sq=1+.1*q}
   if(u.st==='kb'){const p=1-u.tm/.4;y+=Math.sin(Math.max(0,p)*Math.PI)*.75;lean=-.45}
   let s=sz*Math.max(.001,pop);
