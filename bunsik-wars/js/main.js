@@ -47,7 +47,7 @@ function tile(k,cls=''){ // 캐릭터 카드
 function renderHome(){
   $('coins').textContent=save.coins<1e5?save.coins:`${(Math.floor(save.coins/1e3)/10).toFixed(1)}만`;$('tix').textContent=save.tix;tickEn();$('en').textContent=`${save.en}/${enMax()}`;$('t-hub').classList.toggle('dot',hubNews());document.body.classList.toggle('tab-gacha',tab==='gacha');
   for(const t of TABS){$('t-'+t).setAttribute('aria-selected',t===tab);$('p-'+t).hidden=t!==tab}
-  $('reset').hidden=tab!=='stage';
+  $('reset').hidden=tab!=='stage';$('adset').hidden=tab!=='stage'||!window.AdBridge?.privacyNeeded();$('policy').hidden=tab!=='stage'||!window.AdBridge;
   if(tab==='stage'){
     const cur=Math.min(CHAPS.length-1,save.clear/8|0);if(chap<0)chap=cur;
     const nav=document.createElement('nav');nav.append(...CHAPS.map((n,c)=>{const b=document.createElement('button');b.textContent=c+1+'장';b.setAttribute('aria-pressed',c===chap);b.setAttribute('aria-label',`${c+1}장 ${n}`);b.onclick=()=>{chap=c;renderHome()};return b}));
@@ -144,6 +144,15 @@ cvs.onpointermove=e=>{const q=fingers.get(e.pointerId);if(!q)return;const m0=fin
   if(drag===null)return;if(Math.abs(e.clientX-drag)>2)camAuto=false;cam-=(e.clientX-drag)*viewW/cvs.clientWidth;drag=e.clientX};
 cvs.onpointerup=cvs.onpointercancel=e=>{if(!fingers.delete(e.pointerId))return;if(fingers.size===1)drag=[...fingers.values()][0].x;else{drag=null;store()}};
 cvs.ondblclick=()=>{if(G){camAuto=true;zoomTo(1);store()}};
+// 앱의 뒤로가기: 가장 위에 떠 있는 것부터 하나씩 닫는다
+window.onBack=()=>{
+  if(!$('ad').hidden){$('adx')?.click();return}
+  if(!$('over').hidden){if(!$('oc').hidden)$('oc').click();else if(paused)pause(false);else [...$('ob').children].find(b=>/^(나가기|돌아가기|확인|좋아요|그대로 두기|계속하기)$/.test(b.textContent))?.click();return}
+  if(TK){endTalk();return}if(D){endDraw();return}if(G){pause(true);return}
+  if(tab==='hub'&&hub){openHub('');return}if(tab!=='stage'){$('t-stage').click();return}
+  dialog('게임을 끝낼까요?','기록은 저장돼 있어요.',[['계속하기',closeDlg,1],['끝내기',()=>window.AdBridge?.exit()]]);
+};
+if(window.AdBridge){$('policy').onclick=()=>AdBridge.openPolicy();$('adset').onclick=()=>AdBridge.openPrivacy()}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause(true)});
 
 const DT=1/60;let last=0,acc=0;

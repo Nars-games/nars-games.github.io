@@ -1,0 +1,71 @@
+plugins { id 'com.android.application' }
+
+// 구글이 공개한 시험용 번호 (수익 없음, 마음껏 눌러도 안전)
+def TEST_APP = 'ca-app-pub-3940256099942544~3347511713'
+def TEST_REWARDED = 'ca-app-pub-3940256099942544/5224354917'
+def appId = (findProperty('ADMOB_APP_ID') ?: '').trim()
+def rewardedId = (findProperty('ADMOB_REWARDED_ID') ?: '').trim()
+
+def keys = new Properties()
+def keyFile = rootProject.file('keystore.properties')
+if (keyFile.exists()) keyFile.withInputStream { keys.load(it) }
+
+// 게임 파일은 ../bunsik-wars 를 그대로 가져온다
+def webGame = tasks.register('webGame', Sync) {
+    from(rootProject.file('../bunsik-wars')) { exclude 'privacy.html' }
+    into layout.buildDirectory.dir('webGame')
+    doLast { if (!new File(destinationDir, 'index.html').exists()) throw new GradleException('../bunsik-wars 에서 게임 파일을 찾지 못했어요.') }
+}
+
+android {
+    namespace 'com.narsgames.bunsikwars'
+    compileSdk 36
+    defaultConfig {
+        applicationId 'com.narsgames.bunsikwars'
+        minSdk 24
+        targetSdk 36
+        versionCode 1
+        versionName '1.0.0'
+    }
+    signingConfigs {
+        if (keyFile.exists()) release {
+            storeFile rootProject.file(keys['storeFile'])
+            storePassword keys['storePassword']
+            keyAlias keys['keyAlias']
+            keyPassword keys['keyPassword']
+        }
+    }
+    buildFeatures { buildConfig true }
+    buildTypes {
+        debug {
+            applicationIdSuffix '.test'
+            manifestPlaceholders = [admobAppId: TEST_APP, appLabel: '분식대전 시험판']
+            buildConfigField 'String', 'REWARDED_ID', "\"$TEST_REWARDED\""
+        }
+        release {
+            manifestPlaceholders = [admobAppId: appId, appLabel: '우당탕 분식대전']
+            buildConfigField 'String', 'REWARDED_ID', "\"$rewardedId\""
+            if (keyFile.exists()) signingConfig signingConfigs.release
+        }
+    }
+    sourceSets { main { assets.srcDir(layout.buildDirectory.dir('webGame').get().asFile) } }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
+
+// 광고 번호 없이, 또는 시험 번호로 스토어에 올리는 실수를 막는다
+def checkAds = tasks.register('checkAdIds') {
+    doLast {
+        if (!(appId ==~ /ca-app-pub-\d{16}~\d+/) || !(rewardedId ==~ /ca-app-pub-\d{16}\/\d+/) || appId.contains('3940256099942544') || rewardedId.contains('3940256099942544'))
+            throw new GradleException('gradle.properties 에 실제 ADMOB_APP_ID(~ 가 든 번호)와 ADMOB_REWARDED_ID(/ 가 든 번호)를 적어 주세요.')
+    }
+}
+tasks.configureEach {
+    if (name == 'preBuild') dependsOn webGame
+    if (name == 'preReleaseBuild') dependsOn checkAds
+}
+
+dependencies {
+    implementation 'com.google.android.gms:play-services-ads:25.6.0'
+    implementation 'com.google.android.ump:user-messaging-platform:4.0.0'
+    implementation 'androidx.webkit:webkit:1.14.0'
+}
