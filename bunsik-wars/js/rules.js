@@ -12,10 +12,11 @@ const upCost=(k,lv)=>Math.round(UPBASE[k==='base'?k:ALLIES[k].rar]*Math.pow(lv,1
 /* ───────── 저장 ───────── */
 const KEY='bunsik-wars-1', $=id=>document.getElementById(id);
 const fresh=()=>({clear:0,coins:0,lv:{base:1,...Object.fromEntries(KEYS.map(k=>[k,1]))},mute:false,
-  own:{tteok:0,mandu:0},deck:['tteok','mandu'],tix:10,pity:0,story:0});
+  own:{tteok:0,mandu:0},deck:['tteok','mandu'],tix:10,pity:0,story:0,form:{},sh:{M:0,B:0,H:0,G:0}});
 let save=fresh();
 try{const s=JSON.parse(localStorage.getItem(KEY));if(s){save={...save,...s,lv:{...save.lv,...s.lv}};
   if(!s.own){for(const k of KEYS)if(ALLIES[k].open<=save.clear)save.own[k]=0;save.deck=Object.keys(save.own).slice(0,SLOTS);save.tix=10+save.clear*3} // 뽑기 이전 기록 이어받기
+  if(!s.sh){save.sh={M:0,B:0,H:0,G:0};STAGES.slice(0,save.clear).forEach(q=>addShards(shardsOf(q.sp,2)))} // 진화 이전 기록: 깬 스테이지만큼 조각을 준다
   save.deck=save.deck.filter(k=>k in save.own&&ALLIES[k])}}catch(e){}
 const store=()=>{try{localStorage.setItem(KEY,JSON.stringify(save))}catch(e){}};
 const unlocked=k=>k in save.own;
@@ -52,11 +53,11 @@ function start(i,st){ // st가 있으면 스토리 전투: 편성과 세기가 �
   events.length=0;seen={};onStart();
 }
 function addUnit(type,side,mult,o){
-  const d=(side>0?ALLIES:ENEMIES)[type],hp=Math.round(d.hp*mult);
+  const d=side>0?formOf(type,G.s.deck?0:formAt(type)):ENEMIES[type],hp=Math.round(d.hp*mult);
   G.units.push({type,d,side,x:side>0?BASEX+14:G.s.len-BASEX-14,hp,max:hp,atk:d.atk*mult,mult,slow:0,stun:0,st:'walk',tm:0,wait:0,kbLeft:d.kb,hit:0,ph:Math.random()*6,row:Math.random()*16,...o});
 }
 function spawn(k){
-  const d=ALLIES[k];
+  const d=G&&(G.s.deck?ALLIES[k]:mine(k));
   if(!G||G.over||paused||!(G.s.deck||unlocked(k))||G.money<d.cost||G.cd[k]>0||G.units.filter(u=>u.side>0).length>=MAXUNITS)return false;
   G.money-=d.cost;G.cd[k]=d.cd;addUnit(k,1,G.s.pw||power(k));sfx.spawn();return true;
 }
@@ -97,7 +98,7 @@ const HOT=180,heat=()=>G.t>HOT?1+(G.t-HOT)/50:1;
 const ULT={first:12,every:46,wind:3.5,range:430,dmg:.75,base:.12};
 function blast(u){
   G.shake=.8;sfx.boom();emit({k:'blast',x:u.x});
-  for(const a of G.units)if(a.side>0&&a.hp>0&&Math.abs(a.x-u.x)<ULT.range){hurt(a,a.max*ULT.dmg/(1-(a.d.armor||0)));if(a.hp>0)knock(a,150)}
+  for(const a of G.units)if(a.side>0&&a.hp>0&&Math.abs(a.x-u.x)<ULT.range){hurt(a,a.max*ULT.dmg*(a.d.steady?.5:1)/(1-(a.d.armor||0)));if(a.hp>0)knock(a,150)}
   if(u.x-BASEX<ULT.range){const b=G.base[1];b.hp=Math.max(0,b.hp-b.max*ULT.base);b.hit=.3}
 }
 function strike(u){
@@ -106,10 +107,10 @@ function strike(u){
   const f=u.d.fx||{};
   for(const e of t){
     const x=e?e.x:baseX(-u.side);
-    const crit=f.crit&&Math.random()<f.crit,edge=e&&u.side>0&&u.d.ty===e.d.ty,n=u.atk*(crit?2.5:1)*heat()*(edge?EDGE/(1-(e.d.armor||0)):e&&u.side>0?OFF:1)*(e&&u.side<0&&u.d.ty===e.d.ty?GUARD:1);
+    const crit=f.crit&&Math.random()<f.crit,edge=e&&u.side>0&&hasEdge(u.d,e.d.ty),n=u.atk*(crit?2.5:1)*heat()*(edge?EDGE/(1-(e.d.armor||0)):e&&u.side>0?OFF:1)*(e&&u.side<0&&hasEdge(e.d,u.d.ty)?GUARD:1)*(e&&e.d.boss&&u.d.hunt||1);
     if(crit)emit({k:'txt',s:'치명타!',c:'#ff7a5c',plain:1,x,y:55});
     if(e&&e.d.dodge&&!edge&&Math.random()<e.d.dodge){emit({k:'txt',s:'회피!',c:'#bfe9ff',plain:1,x,y:45});continue}
-    if(e){hurt(e,n);if(e.hp>0){const B=e.d.boss?.4:1; // 보스는 상태이상이 짧고 밀리지 않는다
+    if(e){hurt(e,n);if(u.d.drain&&u.hp>0)u.hp=Math.min(u.max,u.hp+n*u.d.drain);if(e.hp>0){const B=e.d.boss?.4:1; // 보스는 상태이상이 짧고 밀리지 않는다
       if(f.slow&&Math.random()<f.slow[0])e.slow=Math.max(e.slow,f.slow[1]*B);
       if(f.stun&&e.st!=='ult'&&Math.random()<f.stun[0]){e.stun=Math.max(e.stun,f.stun[1]*B);if(e.st==='wind')e.st='walk'}
       if(f.push&&!e.d.boss&&Math.random()<f.push)knock(e,90)}}
@@ -164,7 +165,7 @@ function finish(win){
   if(G.s.deck){win?sfx.win():sfx.lose();if(win)for(const u of G.units)if(u.side<0&&u.hp>0)u.hp=0,u.st='dead',u.tm=.35;finishStory(win);return}
   const first=win&&G.i===save.clear,opened=first?KEYS.filter(k=>ALLIES[k].open===save.clear+1):[];
   const coin=win?(first?G.s.win*2:G.s.win):Math.round(G.s.win*.25*(1-G.base[-1].hp/G.base[-1].max));
-  save.coins+=coin;if(first){save.clear++;save.tix+=3;opened.forEach(gain)}store();
+  save.coins+=coin;const sh=win?shardsOf(G.s.sp,first?2:1):{};addShards(sh);if(first){save.clear++;save.tix+=3;opened.forEach(gain)}store();
   win?sfx.win():sfx.lose();
   const btn=[];
   if(win&&G.i+1<STAGES.length)btn.push(['다음 스테이지',()=>{const i=G.i+1;goHome();chap=i/8|0;renderHome();brief(i)},1]);
@@ -172,5 +173,5 @@ function finish(win){
   btn.push(['나가기',goHome]);
   const all=first&&save.clear===STAGES.length;
   const g=G;setTimeout(()=>{if(G===g)dialog(win?(all?'분식 세계 평화!':'승리!'):'패배…',
-    `동전 ${coin}개 획득${first?' (첫 클리어 2배)\n뽑기권 3장 획득':''}`+(opened.length?`\n새 분식 합류: ${opened.map(k=>ALLIES[k].name).join(', ')}`:'')+(win?'':'\n적의 종류에 맞춰 편성을 바꿔 보세요.'),btn)},1300);
+    `동전 ${coin}개 획득${first?' (첫 클리어 2배)\n뽑기권 3장 획득':''}`+(win?'\n'+shardText(sh):'')+(opened.length?`\n새 분식 합류: ${opened.map(k=>ALLIES[k].name).join(', ')}`:'')+(win?'':'\n적의 종류에 맞춰 편성을 바꿔 보세요.'),btn)},1300);
 }

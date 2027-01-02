@@ -109,9 +109,9 @@ function finishStory(win){
   const i=G.story,ep=STORY[i],g=G;
   if(!win){setTimeout(()=>{if(G===g)dialog('패배…','이야기는 아직 끝나지 않았어요.\n'+(ep.pick?'다른 조합을 골라 보세요.':'돈을 아껴 방패부터 세워 보세요.'),[['다시 도전',()=>readyStory(i),1],['나가기',storyHome]])},1300);return}
   const first=i===save.story,last=i===STORY.length-1,pz=storyPrize(i);let extra='';
-  if(first){save.story++;save.tix+=pz.tix;save.coins+=pz.coins;if(last){const r=gain('phoenix');extra=r.isNew?'\nL 등급 황금 불사조 합류!':'\n황금 불사조 합체!'}store()}
+  if(first){save.story++;save.tix+=pz.tix;save.coins+=pz.coins;addShards(shardsOf(ep.sp,2));if(last){const r=gain('phoenix');extra=r.isNew?'\nL 등급 황금 불사조 합류!':'\n황금 불사조 합체!'}store()}
   setTimeout(()=>{if(G!==g)return;talk(ep,ep.outro,()=>{goHome();chap='story';renderHome();
-    dialog(last?'이야기 완결!':`${i+1}화 완료`,first?`뽑기권 ${pz.tix}장 · 동전 ${pz.coins}개 획득${extra}`:'다시 봐도 재미있는 이야기!',[...(last?[]:[['다음 이야기',()=>{closeDlg();playStory(i+1)},1]]),['목록으로',closeDlg,last]])})},1500);
+    dialog(last?'이야기 완결!':`${i+1}화 완료`,first?`뽑기권 ${pz.tix}장 · 동전 ${pz.coins}개 획득\n${shardText(shardsOf(ep.sp,2))}${extra}`:'다시 봐도 재미있는 이야기!',[...(last?[]:[['다음 이야기',()=>{closeDlg();playStory(i+1)},1]]),['목록으로',closeDlg,last]])})},1500);
 }
 let sayT=0;
 function storyHud(){ // 전투 중 목표와 대사

@@ -227,7 +227,7 @@ function steam(dt){steamT-=dt;if(steamT>0||!mart||calm)return;steamT=.28;const x
 
 /* ───── 캐릭터 움직임 ───── */
 let auraMat;
-function addView(u,side,size,z){const o=makeModel(u.type),b=o.userData;if(u.d?.rar==='L'){const s=new T.Sprite(auraMat||(auraMat=new T.SpriteMaterial({map:TX.glow,blending:T.AdditiveBlending,depthWrite:false,opacity:.75})));s.position.set(0,.7,-.5);s.scale.setScalar(3);o.add(s)}const v={o,side,size,z,l:0,born:0,flash:false,lean:0,ph:Math.random()*6};o.scale.setScalar(.001);o.rotation.y=b.yaw*side;scene.add(o);views.set(u,v);
+function addView(u,side,size,z){const o=makeModel(u.d?.key||u.type),b=o.userData;if(u.d?.rar==='L'||u.d?.form===2){const s=new T.Sprite(auraMat||(auraMat=new T.SpriteMaterial({map:TX.glow,blending:T.AdditiveBlending,depthWrite:false,opacity:.75})));s.position.set(0,.7,-.5);s.scale.setScalar(u.d.rar==='L'?3:2.1);o.add(s)}const v={o,side,size,z,l:0,born:0,flash:false,lean:0,ph:Math.random()*6};o.scale.setScalar(.001);o.rotation.y=b.yaw*side;scene.add(o);views.set(u,v);
   if(u.d?.boss){const mk=(c,w,r)=>{const s=new T.Sprite(new T.SpriteMaterial({color:c,depthTest:false}));s.center.set(0,.5);s.scale.set(w,r,1);s.renderOrder=r>.15?6:7;scene.add(s);return s};v.bar=[mk('#4a1f2b',2.3,.22),mk('#ff4a3d',2.2,.13)]}
   return v}
 function pose(u,v,dt){
@@ -260,7 +260,7 @@ function dropView(u){const v=views.get(u);scene.remove(v.o);v.bar?.forEach(b=>{s
 function homeCast(){
   for(const u of [...views.keys()])dropView(u);
   const X=[100,145,190,232,276,320],Zs=[1.35,.1,1.35,.05,1.3,.1];
-  save.deck.slice(0,6).forEach((k,i)=>{const d=ALLIES[k],u={type:k,d,x:X[i],st:'walk',idle:true,hp:1,max:1,hit:0},v=addView(u,1,Math.min(1.32,d.size)*1.08,Zs[i]);v.still=true;v.home=true;v.o.rotation.y=v.o.userData.yaw*.35});
+  save.deck.slice(0,6).forEach((k,i)=>{const d=mine(k),u={type:k,d,x:X[i],st:'walk',idle:true,hp:1,max:1,hit:0},v=addView(u,1,Math.min(1.32,d.size)*1.08,Zs[i]);v.still=true;v.home=true;v.o.rotation.y=v.o.userData.yaw*.35});
 }
 function drawWorld(dt){
   clock+=dt;bakeOne();

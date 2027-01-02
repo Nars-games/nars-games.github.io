@@ -55,9 +55,21 @@ function openCap(){
   $('rx').textContent=o.isNew?'새로운 분식!':o.plus?`합체 +${o.plus} · 더 강해졌어요`:`합체 최대 · 동전 ${o.coins}개로 교환`;
   $('rc').textContent=`${D.i+1} / ${D.list.length}`;e.classList.remove('in');void e.offsetWidth;e.classList.add('in');
 }
-function tapDraw(){if(!D)return;if(D.ph==='drop'||D.ph==='hold')openCap();else if(D.ph==='show'&&D.t>.25)nextDraw()}
+// 진화 연출: 이전 모습이 빛을 모으다가 새 모습으로 터져 나온다
+function showModel(key){if(D.model)gs.remove(D.model);const m=D.model=makeModel(key),b=protoCache[key].userData.bb;D.ms=2.15/Math.max(b[4]-Math.min(0,b[1])+.25,(b[3]-b[0])*.85);gs.add(m)}
+function startEvo(k){
+  const old=look(k);if(D||!evolve(k))return;
+  $('over').hidden=true;document.body.classList.add('draw');D={list:[{k,r:ALLIES[k].rar,evo:formAt(k)}],n:1,i:0,ph:'evo',t:0};$('reveal').hidden=true;$('skip').hidden=false;showModel(old);sfx.warn();resize();
+}
+function evoBurst(){
+  const o=D.list[0],d=mine(o.k),g=EGLOW[d.ty];D.ph='show';D.t=0;showModel(d.key);sfx.win();sfx.boom();
+  puffs(0,1.3,.6,12,3);spray(0,1.3,.6,g,46,2.3,.13);spray(0,1.3,.6,'#fff3c0',30,1.8,.1);if(!calm)for(let i=0;i<4;i++)fx(spr(TX.burst,0,1.3,-.8),.6,(s,p)=>{s.scale.setScalar(1+p*8);s.material.opacity=1-p},i*.14);
+  const e=$('reveal');e.hidden=false;e.style.setProperty('--c',RARC[o.r]);$('rr').textContent=FORMS[o.evo]+'!';$('rn').textContent=d.name;$('rx').textContent=`체력·공격력 ${FMUL[o.evo]}배`;$('rd').textContent=o.evo>1?[...awakeText(d),...fxText(d)].slice(0,4).join(' · '):'Lv.20이 되면 각성할 수 있어요';$('rc').textContent='';e.classList.remove('in');void e.offsetWidth;e.classList.add('in');
+}
+function tapDraw(){if(!D)return;if(D.ph==='evo'){evoBurst();return}if(D.ph==='drop'||D.ph==='hold')openCap();else if(D.ph==='show'&&D.t>.25)nextDraw()}
 function endDraw(){
   const {list,n}=D;if(D.cap)gs.remove(D.cap);if(D.model)gs.remove(D.model);D=null;document.body.classList.remove('draw');$('reveal').hidden=$('skip').hidden=true;renderHome();resize();
+  if(list[0].evo){homeCast();detail(list[0].k);return}
   const c=price(n),can=c.tix||c.coins<=save.coins;
   dialog('뽑기 결과','',[['확인',()=>{$('over').hidden=true},1],...(can?[[c.tix?`${n}회 더 · 뽑기권 ${n}장`:`${n}회 더 · 동전 ${c.coins}`,()=>{$('over').hidden=true;startDraw(n)}]]:[])],'',
     `<div class="res${n===1?' one':''}">${list.map(o=>`<div class="tile" style="--c:${RARC[o.r]}"><u>${o.r}</u>${pic(o.k)}<b>${ALLIES[o.k].name}</b><s>${o.isNew?'NEW':o.plus?'+'+o.plus:'동전 '+o.coins}</s></div>`).join('')}</div>`);
@@ -72,6 +84,7 @@ function drawGacha(dt){
     else hide=1;
     if(D&&D.ph==='drop'){const p=Math.min(1,D.t/.55),y=p<.55?4.5*(1-(p/.55)**2):.55*Math.sin((p-.55)/.45*3.14);D.cap.position.set(0,1.35+y,.3);D.cap.rotation.z=(1-p)*3;if(p>=1){D.ph='hold';D.t=0}}
     else if(D&&D.ph==='hold'){const h=HOLD[o.r],p=D.t/h;D.cap.rotation.z=Math.sin(D.t*(18+p*26))*.1*(1+p*1.5);D.cap.scale.setScalar(1+.14*p);if(!calm&&Math.random()<dt*(6+RARS.indexOf(o.r)*14))spray((Math.random()-.5)*1.4,1.35,.5,RARC[o.r],2,.9,.06);if(p>=1)openCap()}
+    else if(D&&D.ph==='evo'){const p=Math.min(1,D.t/1.9),m=D.model,q=1-.16*p+(calm?0:Math.sin(D.t*(20+p*50))*.03*p);m.scale.setScalar(D.ms*q);m.position.set(0,p*.25,0);m.rotation.y=m.userData.yaw*.3+p*p*p*16;animDeco(m.userData.part,D.t,false);if(!calm&&Math.random()<dt*(10+p*60)){const a=Math.random()*6.283;spray(Math.cos(a)*1.3,1.2+Math.sin(a)*1.1,.5,p>.6?'#fff3c0':EGLOW[ALLIES[o.k].ty],2,.7,.08)}for(const x of m.userData.meshes)x.material=p>.72?FLASH:x.userData.m;if(p>=1)evoBurst()}
     else if(D&&D.ph==='show'){const p=Math.min(1,D.t/.45),s=D.ms*(1+1.9*(p-1)**3+.9*(p-1)**2),m=D.model,T0=m.userData.part;m.scale.setScalar(Math.max(.01,s));m.position.set(0,Math.abs(Math.sin(D.t*3))*.12*(ALLIES[o.k].fly?2:1),0);animDeco(T0,D.t,false);m.rotation.y=(1-p)*7+m.userData.yaw*.3+Math.sin(D.t*1.1)*.4;
       if(T0.arm)T0.arm.rotation.x=Math.sin(D.t*6)*.25;if(T0.wingL){const w=Math.sin(D.t*9)*.35;T0.wingL.rotation.z=-w;T0.wingR.rotation.z=w}if(T0.tail)T0.tail.rotation.y=Math.sin(D.t*4)*.2}
   }else{arm.rotation.z=Math.sin(clock*1.5)*.25;GM.position.y=0;const q=Math.sin(clock*2.4)*.012;GM.scale.set(1-q,1+q,1-q)}

@@ -268,5 +268,5 @@ const MODEL={
 };
 const protoCache={};
 function withProxy(o){const b=o.userData.bb,m=new T.Mesh(proxyGeo,PROXY);o.traverse(n=>{n.castShadow=false});m.castShadow=true;m.position.set((b[0]+b[3])/2,(b[1]+b[4])/2,(b[2]+b[5])/2);m.scale.set((b[3]-b[0])*.46,(b[4]-b[1])*.46,(b[5]-b[2])*.46);o.children.find(c=>c.name==='torso').add(m);return o}
-function makeModel(type){const p=protoCache[type]||(protoCache[type]=withProxy(dress(MODEL[type](),type))),o=p.clone(true);o.userData={yaw:p.userData.yaw??.72};
+function makeModel(type){const p=protoCache[type]||(protoCache[type]=withProxy(buildAlly(type))),o=p.clone(true);o.userData={yaw:p.userData.yaw??.72};
   o.userData.meshes=[];o.userData.part={};o.traverse(n=>{if(n.material===PROXY)return;if(n.isMesh){o.userData.meshes.push(n);n.userData={m:n.material}}else if(n.name)o.userData.part[n.name]=n});return o}

@@ -27,7 +27,42 @@ function dress(o,type){
   for(const g of [...K.build(pv).children[0].children])(g.name==='ring'?o:torso).add(g);
   return o;
 }
+/* 진화·각성 모습: 색조를 바꾸고, 진화는 금빛 어깨 갑옷, 각성은 빛의 날개와 떠 있는 왕관을 더한다 */
+const EGLOW={M:'#ff8a3a',B:'#ffe04a',H:'#63dcff',G:'#ff7ad8'};
+const KEEP=['#ff8f86','#7c1d1a','#ff7d78'].map(c=>col(c)); // 볼터치와 입은 그대로 둔다
+function recolor(o,[deg=0,li=1,sa=1,pale]){
+  const c=new T.Color(),d=new T.Color(),h={},done=new Set(),tint=pale&&col(pale);
+  o.traverse(m=>{if(!m.isMesh||m.material===MAT.glow||done.has(m.geometry))return;done.add(m.geometry);const a=m.geometry.attributes.color;if(!a)return;
+    for(let i=0;i<a.count;i++){c.setRGB(a.getX(i),a.getY(i),a.getZ(i));if(KEEP.some(k=>Math.abs(k.r-c.r)+Math.abs(k.g-c.g)+Math.abs(k.b-c.b)<.012))continue;
+      d.copy(c).convertLinearToSRGB();const mx=Math.max(d.r,d.g,d.b),ch=mx-Math.min(d.r,d.g,d.b),w=smooth(.24,.42,ch);
+      if(tint&&w<1&&mx>.72){d.copy(c).multiply(tint);c.lerp(d,1-w)}
+      if(w>0){c.getHSL(h);d.setHSL((h.h+deg/360+2)%1,Math.min(1,h.s*sa),Math.min(.86,h.l*li));c.lerp(d,w)}a.setXYZ(i,c.r,c.g,c.b)}});
+  return o;
+}
+function buildAlly(key){
+  const [k,f0]=key.split('@'),f=+f0||0;if(!f)return dress(MODEL[k](),k);
+  const o=recolor(MODEL[k](),EVO[k][1+f]);o.updateMatrixWorld(true);
+  const b=o.userData.bb,h=b[4]-b[1],cx=(b[0]+b[3])/2,cz=(b[2]+b[5])/2,torso=o.children.find(c=>c.name==='torso'),body=torso.children.filter(c=>c.isMesh||c.name==='body'),K=new Kit(),pv={},gl=EGLOW[ALLIES[k].ty];
+  const ray=(p,d)=>new T.Raycaster(p,d).intersectObjects(body.length?body:[torso],true)[0]?.point;
+  const y=b[1]+h*(f>1?.56:.54),xs=[-1,1].map(s=>{const p=ray(V(s*5,y,cz),V(-s,0,0));return p?p.x:cx+s*.32});
+  const top=(ray(V((xs[0]+xs[1])/2,6,cz),V(0,-1,0))||V(0,b[4],0)).y,mx=(xs[0]+xs[1])/2,w=xs[1]-xs[0];
+  [-1,1].forEach((s,i)=>{const X=xs[i];
+    K.add(ball(1,24,16),f>1?'#fff1c4':'#ffc838',{mat:'metal',p:[X,y+.02,cz],s:[.13,.115,.15]}).add(ring(.12,.022,6.3,8,28),f>1?gl:'#d98a14',{mat:f>1?'glow':'metal',p:[X+s*.015,y-.045,cz],r:[1.45,0,0]}).add(ball(.042,14,10),gl,{mat:'glow',p:[X+s*.075,y+.055,cz+.09]});
+    if(f>1)K.add(new T.ConeGeometry(.045,.19,5),'#fff1c4',{mat:'metal',p:[X+s*.1,y+.13,cz],r:[0,0,-s*.6]})});
+  if(f>1){
+    const cr=Math.min(.24,w*.3),cy=top+.17;K.add(ring(cr,.03,6.3,10,40),'#ffd23e',{mat:'metal',part:'crown',p:[mx,cy,cz],r:[1.571,0,0]});
+    for(let i=0;i<6;i++){const a=i/6*6.283,x=mx+Math.sin(a)*cr,z=cz+Math.cos(a)*cr;K.add(new T.ConeGeometry(.055,.19,4),'#ffd23e',{mat:'metal',part:'crown',p:[x,cy+.1,z],r:[0,a+.785,0]}).add(ball(.032,12,8),gl,{mat:'glow',part:'crown',p:[x,cy+.2,z]})}
+    pv.crown=[mx,cy,cz];
+    const fe=new T.Shape();fe.moveTo(0,0);fe.quadraticCurveTo(.13,.3,0,1);fe.quadraticCurveTo(-.11,.3,0,0);const fg=new T.ExtrudeGeometry(fe,{depth:.012,bevelSize:.01,bevelThickness:.008,bevelSegments:1,curveSegments:8});
+    for(const s of [-1,1]){const P=s<0?'evoL':'evoR',px=mx+s*w*.3,py=b[1]+h*.5,pz=Math.min(cz-.12,b[2]+.02);pv[P]=[px,py,pz];
+      for(let i=0;i<5;i++){const a=.35+i*.33,l=.78-.1*Math.abs(i-1);K.add(fg,(x,yy)=>mix(gl,'#ffffff',.15+.75*(1-yy)),{mat:'glow',part:P,p:[px,py,pz-.012*i],r:[0,0,-s*a],s:[1,l,1]})}}
+    const rr=Math.max(.5,w*.85);K.add(ring(rr,.02,6.3,6,48),gl,{mat:'glow',part:'rune',p:[cx,.025,cz],r:[1.571,0,0]});for(let i=0;i<6;i++){const a=i/6*6.283;K.add(new T.OctahedronGeometry(.055),gl,{mat:'glow',part:'rune',p:[cx+Math.sin(a)*rr,.05,cz+Math.cos(a)*rr]})}pv.rune=[cx,0,cz];
+  }
+  const add=[...K.build(pv).children[0].children],bb=o.userData.bb;dress(o,k);o.userData.bb=f>1?[Math.min(bb[0],mx-.72),bb[1],bb[2],Math.max(bb[3],mx+.72),Math.max(bb[4],top+.4),bb[5]]:bb;
+  for(const g of add)(g.name==='rune'?o:torso).add(g);return o;
+}
 function animDeco(P,t,walk){ // 망토·별·후광 움직임
   if(P.cape)P.cape.rotation.x=(walk?.28:.06)+Math.sin(t*(walk?9:2.4))*(walk?.1:.04);
   if(P.orbit)P.orbit.rotation.y=t*1.3;if(P.ring)P.ring.rotation.y=-t*.7;if(P.halo)P.halo.rotation.z=t*.45;
+  if(P.crown){P.crown.rotation.y=t*.9;const w=Math.sin(t*3.2)*.13+(walk?.1:0);P.evoL.rotation.y=.35+w;P.evoR.rotation.y=-.35-w}if(P.rune)P.rune.rotation.y=-t*.9;
 }

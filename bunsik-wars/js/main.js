@@ -13,14 +13,14 @@ function goHome(){
 }
 function buildDeck(){
   deck=[];$('deck').style.setProperty('--n',G.deck.length);$('deck').replaceChildren(...[...G.deck].map((k,i)=>{
-    const d=ALLIES[k],b=document.createElement('button');b.className='unit';b.style.setProperty('--c',RARC[d.rar]);
-    b.innerHTML=`<u>${d.rar}</u>${tyTag(d.ty)}${pic(k)}<span>${d.cost}</span><i></i>`;
-    b.setAttribute('aria-label',`${d.name} ${d.cost}원 내보내기, ${i+1}번 키`);b.title=d.name;b.onclick=()=>spawn(k);deck.push([k,b,b.lastChild]);return b}));
+    const d=G.s.deck?ALLIES[k]:mine(k),b=document.createElement('button');b.className='unit';b.style.setProperty('--c',RARC[d.rar]);
+    b.innerHTML=`<u>${d.rar}</u>${tyTags(d)}${pic(d.key||k)}<span>${d.cost}</span><i></i>`;
+    b.setAttribute('aria-label',`${d.name} ${d.cost}원 내보내기, ${i+1}번 키`);b.title=d.name;b.onclick=()=>spawn(k);deck.push([k,b,b.lastChild,d]);return b}));
 }
 function hud(){
   setText($('money'),`${Math.floor(G.money)}`);setText($('mmax'),`/ ${walletMax()}원`);
   for(const [s,id] of [[1,'hpA'],[-1,'hpE']]){const b=G.base[s],e=$(id);e.firstElementChild.style.transform=`scaleX(${b.hp/b.max})`;setText(e.lastElementChild,String(Math.ceil(b.hp)))}
-  for(const [k,b,i] of deck){const cd=G.cd[k]||0;b.classList.toggle('poor',G.money<ALLIES[k].cost||cd>0);i.style.transform=`scaleY(${cd/ALLIES[k].cd})`}
+  for(const [k,b,i,d] of deck){const cd=G.cd[k]||0;b.classList.toggle('poor',G.money<ALLIES[k].cost||cd>0);i.style.transform=`scaleY(${cd/d.cd})`}
   const mx=G.wl>=MAXW;setText($('wl'),`지갑 Lv.${G.wl}`);setText($('wc'),mx?'최대':`${walletCost()}원`);$('wallet').classList.toggle('poor',mx||G.money<walletCost());
   const rdy=G.charge>=CANNON_CD;$('cannon').classList.toggle('ready',rdy);$('cannon').classList.toggle('alert',rdy&&G.units.some(u=>u.st==='ult'));setText($('cc'),rdy?'발사!':`${Math.ceil(CANNON_CD-G.charge)}초`);$('cannon').lastElementChild.style.transform=`scaleY(${1-G.charge/CANNON_CD})`;
 }
@@ -36,11 +36,11 @@ function pause(on){
 }
 const TABS=['stage','gacha','team'];
 function tile(k,cls=''){ // 캐릭터 카드
-  const d=ALLIES[k],ok=unlocked(k),p=save.own[k];
-  return `<button class="tile ${ok?'':'locked'} ${cls}" data-k="${k}" style="--c:${RARC[d.rar]}" aria-label="${d.rar} ${ok?d.name:'아직 없는 분식'}"><u>${d.rar}</u>${save.deck.includes(k)?'<em>출전</em>':''}${tyTag(d.ty)}${pic(k)}<b>${ok?d.name:'???'}</b><s>${ok?`Lv.${lvOf(k)}${p?` +${p}`:''}`:'미획득'}</s></button>`;
+  const d=unlocked(k)?mine(k):ALLIES[k],ok=unlocked(k),p=save.own[k];
+  return `<button class="tile ${ok?'':'locked'} ${cls}" data-k="${k}" style="--c:${RARC[d.rar]}" aria-label="${d.rar} ${ok?d.name:'아직 없는 분식'}"><u>${d.rar}</u>${save.deck.includes(k)?'<em>출전</em>':''}${tyTags(d)}${pic(d.key||k)}${canEvolve(k)?'<q>진화!</q>':''}<b>${ok?d.name:'???'}</b><s>${ok?`Lv.${lvOf(k)}${p?` +${p}`:''}`:'미획득'}</s></button>`;
 }
 function renderHome(){
-  $('coins').textContent=save.coins;$('tix').textContent=save.tix;document.body.classList.toggle('tab-gacha',tab==='gacha');
+  $('coins').textContent=save.coins<1e5?save.coins:`${(Math.floor(save.coins/1e3)/10).toFixed(1)}만`;$('tix').textContent=save.tix;document.body.classList.toggle('tab-gacha',tab==='gacha');
   for(const t of TABS){$('t-'+t).setAttribute('aria-selected',t===tab);$('p-'+t).hidden=t!==tab}
   $('reset').hidden=tab!=='stage';
   if(tab==='stage'){
@@ -62,8 +62,9 @@ function renderHome(){
     $('pick').replaceChildren(...['',...Object.keys(TYPES)].map(t=>{const b=document.createElement('button');b.textContent=t?TYPES[t][0]:'전체';if(t)b.style.setProperty('--t',TYPES[t][1]);b.setAttribute('aria-pressed',t===only);b.onclick=()=>{only=t;renderHome()};return b}));
     const own=KEYS.filter(unlocked).reverse(),no=KEYS.filter(k=>!unlocked(k)).reverse(),rk=k=>-RARS.indexOf(ALLIES[k].rar);own.sort((a,b)=>rk(a)-rk(b));no.sort((a,b)=>rk(a)-rk(b));
     $('slotn').textContent=`출전 편성 ${save.deck.length} / ${SLOTS}`;
-    $('slots').innerHTML=save.deck.map(k=>`<button class="slot" data-k="${k}" style="--c:${RARC[ALLIES[k].rar]}" aria-label="${ALLIES[k].name}">${tyTag(ALLIES[k].ty)}${pic(k)}<span>${ALLIES[k].cost}</span></button>`).join('')+'<i class="slot"></i>'.repeat(SLOTS-save.deck.length);
-    const fit=k=>!only||ALLIES[k].ty===only;
+    $('slots').innerHTML=save.deck.map(k=>`<button class="slot" data-k="${k}" style="--c:${RARC[ALLIES[k].rar]}" aria-label="${mine(k).name}">${tyTag(ALLIES[k].ty)}${pic(look(k))}<span>${ALLIES[k].cost}</span></button>`).join('')+'<i class="slot"></i>'.repeat(SLOTS-save.deck.length);
+    const fit=k=>!only||hasEdge(unlocked(k)?mine(k):ALLIES[k],only);
+    $('shards').innerHTML=Object.keys(TYPES).map(t=>`<li>${tyTag(t,' 조각')}<b>${save.sh[t]}</b></li>`).join('');
     $('all').innerHTML=(only?'':`<button class="tile" data-k="base" style="--c:#c2452c">${pic('base')}<b>포장마차</b><s>Lv.${save.lv.base}</s></button>`)+[...own,...no].filter(fit).map(k=>tile(k)).join('');
   }
 }
@@ -71,28 +72,34 @@ function renderHome(){
 const foesOf=i=>STAGES[i].sp.map(s=>s[0]), typesIn=ks=>[...new Set(ks.map(k=>ENEMIES[k].ty))];
 const foeRow=ks=>`<h3>나오는 적</h3><ul>${[...new Set(ks)].map(t=>{const d=ENEMIES[t];return `<li class="${d.boss?'boss':''}">${pic(t)}${tyTag(d.ty)}<b>${d.boss?'보스':d.name}</b></li>`}).join('')}</ul>`;
 function matchup(i){
-  const F=foesOf(i),T=typesIn(F),n=save.deck.filter(k=>T.includes(ALLIES[k].ty)).length;
+  const F=foesOf(i),T=typesIn(F),fit=k=>T.some(t=>hasEdge(mine(k),t)),n=save.deck.filter(fit).length;
   return `<div class="vs">${foeRow(F)}
-  <h3>내 편성 <small>특효 ${n}명</small></h3><ul class="mine">${save.deck.map(k=>`<li class="${T.includes(ALLIES[k].ty)?'':'off'}">${pic(k)}${tyTag(ALLIES[k].ty)}</li>`).join('')}</ul>
+  <h3>내 편성 <small>특효 ${n}명</small></h3><ul class="mine">${save.deck.map(k=>`<li class="${fit(k)?'':'off'}">${pic(look(k))}${tyTags(mine(k))}</li>`).join('')}</ul>
   <p>같은 종류의 특효 캐릭터는 피해를 크게 주고 훨씬 덜 받아요. 특효가 아니면 공격이 약해져요.</p></div>`;
 }
 function brief(i){const s=STAGES[i];dialog(`${i+1}. ${s.name}`,'',[['출전',()=>start(i),1],['편성 바꾸기',()=>{closeDlg();prep=i;tab='team';renderHome();homeCast();$('scroll').scrollTop=0}],['닫기',closeDlg]],'',matchup(i))}
 function setDeck(d){save.deck=d;store();renderHome();homeCast()}
 function autoDeck(){ // 방패·값싼 병사를 섞어 고르게 편성
-  const own=KEYS.filter(unlocked),val=k=>power(k)*(RARS.indexOf(ALLIES[k].rar)+1),by=(a,b)=>val(b)-val(a),pick=new Set();
+  const own=KEYS.filter(unlocked),val=k=>power(k)*FMUL[formAt(k)]*(RARS.indexOf(ALLIES[k].rar)+1),by=(a,b)=>val(b)-val(a),pick=new Set();
   const add=(f,n)=>own.filter(k=>!pick.has(k)&&f(ALLIES[k])).sort(by).slice(0,n).forEach(k=>pick.add(k));
   add(d=>d.cost<=100,2);add(d=>d.range>=120&&d.cost<=900,1);add(d=>d.cost>100&&d.cost<=560,2);add(d=>d.cost>560,3);add(()=>1,SLOTS-pick.size);
   setDeck([...pick].slice(0,SLOTS).sort((a,b)=>ALLIES[a].cost-ALLIES[b].cost));
 }
 function detail(k){
-  const base=k==='base',d=base?{name:'포장마차',desc:'포장마차가 부서지면 져요. 강화하면 체력과 국물 대포가 세집니다.'}:ALLIES[k],ok=base||unlocked(k),lv=lvOf(k),max=lv>=MAXLV,c=upCost(k,lv),m=base?grow(lv):ok?power(k):1;
-  const row=(a,b)=>`<li><span>${a}</span><b>${b}</b></li>`,head=`<div class="dt" style="--c:${base?'#c2452c':RARC[d.rar]}">${base?'':`<u>${d.rar}</u>`}<div class="${ok?'':'locked'}">${pic(k)}</div></div>`;
+  const base=k==='base',d=base?{name:'포장마차',desc:'포장마차가 부서지면 져요. 강화하면 체력과 국물 대포가 세집니다.'}:unlocked(k)?mine(k):ALLIES[k],ok=base||unlocked(k),lv=lvOf(k),max=lv>=MAXLV,c=upCost(k,lv),m=base?grow(lv):ok?power(k):1;
+  const row=(a,b)=>`<li><span>${a}</span><b>${b}</b></li>`,head=`<div class="dt" style="--c:${base?'#c2452c':RARC[d.rar]}">${base?'':`<u>${d.rar}</u>`}<div class="${ok?'':'locked'}">${pic(d.key||k)}</div></div>`;
   const stat=base?row('체력',Math.round(1000*m))+row('국물 대포',Math.round(60*m)):row('체력',Math.round(d.hp*m))+row('공격력',Math.round(d.atk*m))+row('공격 속도',d.every+'초')+row('사거리',d.range)+row('가격',d.cost+'원')+row('재생산',d.cd+'초');
-  const fxs=base?[]:[TYPES[d.ty][0]+' 특효',...fxText(d)],p=save.own[k],inD=save.deck.includes(k),btn=[];
+  const fxs=base?[]:[TYPES[d.ty][0]+' 특효',...fxText(d),...(d.form>1?awakeText(d):[])],p=save.own[k],inD=save.deck.includes(k),btn=[];
   if(ok)btn.push([max?'최대 레벨':`강화 · 동전 ${c}`,()=>{if(upgrade(k)){renderHome();for(const [u,v] of views)if(u.type===k)v.hop=1;detail(k)}},1,max||save.coins<c]);
+  if(ok&&!base&&formAt(k)<2){const n=formAt(k)+1;btn.push([`${FORMS[n]}하기`,()=>startEvo(k),1,!canEvolve(k)])}
   if(ok&&!base)btn.push(inD?['편성에서 빼기',()=>{setDeck(save.deck.filter(x=>x!==k));closeDlg()},0,save.deck.length<2]:save.deck.length<SLOTS?['출전 편성',()=>{setDeck([...save.deck,k]);closeDlg()}]:['편성이 가득 찼어요',()=>{},0,1]);
   btn.push(['닫기',closeDlg]);
-  dialog(ok?d.name:'???',ok?d.desc:d.open!==undefined?`스테이지 ${d.open}을 깨면 합류해요.`:'뽑기에서 만날 수 있어요.',btn,head,(ok?`<div class="lv">Lv.${lv}${p?` · 합체 +${p}`:''}</div>`:'')+(fxs.length&&ok?`<div class="fx">${fxs.map(x=>`<span>${x}</span>`).join('')}</div>`:'')+(ok?`<ul class="stat">${stat}</ul>`:''));
+  dialog(ok?d.name:'???',ok?d.desc:d.open!==undefined?`스테이지 ${d.open}을 깨면 합류해요.`:'뽑기에서 만날 수 있어요.',btn,head,(ok?`<div class="lv">Lv.${lv}${p?` · 합체 +${p}`:''}</div>`:'')+(fxs.length&&ok?`<div class="fx">${fxs.map(x=>`<span>${x}</span>`).join('')}</div>`:'')+(ok&&!base?evoBox(k):'')+(ok?`<ul class="stat">${stat}</ul>`:''));
+}
+function evoBox(k){ // 기본 → 진화 → 각성 미리보기와 필요한 것
+  const f=formAt(k),n=f+1,c=n<3&&evoCost(k,n),need=(ok,t)=>`<span class="${ok?'ok':''}">${t}</span>`,next=n<3&&formOf(k,n);
+  const gain=n===2?[...awakeText(EVO[k][4]),...fxText(next).filter(t=>!fxText(ALLIES[k]).includes(t))]:[];
+  return `<div class="evo"><ol>${FORMS.map((t,i)=>`<li class="${i===f?'now':i>f?'yet':''}">${pic(i?`${k}@${i}`:k)}<b>${t}</b></li>`).join('')}</ol>${c?`<p><b>${next.name}</b> 체력·공격력 ${FMUL[n]}배${gain.length?' · '+gain.join(' · '):''}</p><div>${need(lvOf(k)>=c.lv,`Lv.${c.lv}`)}${need(save.sh[c.ty]>=c.sh,`${TYPES[c.ty][0]} 조각 ${save.sh[c.ty]}/${c.sh}`)}${need(save.coins>=c.coins,`동전 ${c.coins}`)}</div>`:'<p>끝까지 각성했어요!</p>'}</div>`;
 }
 function upgrade(k){const lv=lvOf(k),c=upCost(k,lv);if(lv>=MAXLV||save.coins<c)return false;save.coins-=c;save.lv[k]=lv+1;store();sfx.up();return true}
 const muteLabel=()=>{$('mute').classList.toggle('off',save.mute);$('mute').setAttribute('aria-pressed',!save.mute)};
