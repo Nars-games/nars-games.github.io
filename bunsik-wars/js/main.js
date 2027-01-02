@@ -5,7 +5,7 @@ const setText=(el,t)=>{if(el.textContent!==t)el.textContent=t};
 function onStart(){
   cam=-2;camAuto=true;paused=false;homeView=false;document.body.className='battle';
   $('over').hidden=true;$('banner').hidden=true;$('pause').classList.remove('on');setText($('sname'),G.s.name);
-  buildDeck();$('goal').hidden=$('say').hidden=true;setStage(G.s.len,themeOf(G.s.at??G.i));resize();
+  buildDeck();$('goal').hidden=$('say').hidden=true;fingers.clear();zoomLabel();setStage(G.s.len,themeOf(G.s.at??G.i));resize();
 }
 function goHome(){
   G=null;paused=false;homeView=true;chap=prep=-1;events.length=0;document.body.className='home';$('over').hidden=true;$('banner').hidden=true;
@@ -28,6 +28,10 @@ function dialog(t,p,btns,html='',more=''){
   $('ox').innerHTML=html;$('oy').innerHTML=more;$('ot').textContent=t;$('op').textContent=p;$('op').hidden=!p;
   $('ob').replaceChildren(...btns.map(([s,f,go,off])=>{const b=document.createElement('button');b.textContent=s;b.onclick=f;b.className=go?'go':'';b.disabled=!!off;return b}));
   $('over').hidden=false;$('ob').firstChild.focus({preventScroll:true});
+}
+const adBtn=(k,after)=>[`광고 보고 ${ADPLACE[k].name} (${adLeft(k)})`,()=>watchAd(k,ok=>{if(ok)sfx.up();renderHome();after(ok)}),0,adLeft(k)<=0];
+function winDialog(t,p,btns,coin){ // 이긴 뒤: 원하면 광고를 보고 동전을 한 번 더
+  const g=G,bs=coin&&adLeft('double')>0?[...btns,[`광고 보고 동전 +${coin}`,()=>watchAd('double',ok=>{if(!ok||G!==g)return;save.coins+=coin;store();sfx.up();winDialog(t,`${p}\n광고 보너스 동전 ${coin}개 획득`,btns,0)})]]:btns;dialog(t,p,bs);
 }
 const closeDlg=()=>{$('over').hidden=true};
 function pause(on){
@@ -54,6 +58,7 @@ function renderHome(){
   }else if(tab==='hub'){renderHub()
   }else if(tab==='gacha'){
     for(const n of [1,10]){const c=price(n),b=$('g'+n);b.disabled=!c.tix&&c.coins>save.coins;b.innerHTML=`${n}회 뽑기<small>${c.tix?`뽑기권 ${n}장`:`동전 ${c.coins}`}</small>`}
+    const fr=$('gad');fr.textContent=`광고 보고 뽑기권 1장 (오늘 ${adLeft('ticket')}번 남음)`;fr.disabled=adLeft('ticket')<=0;fr.onclick=()=>watchAd('ticket',ok=>{if(ok)sfx.up();renderHome()});
     $('pity').textContent=`L 등급 확정까지 ${PITY-save.pity}회`;
     $('rates').innerHTML=RARS.map(r=>`<li style="--c:${RARC[r]}"><u>${r}</u>${RATE[r]}%</li>`).join('');
     const n=Object.keys(save.own).length;$('have').textContent=`도감 ${n} / ${KEYS.length}`;
@@ -85,7 +90,7 @@ function itemRow(redo,radar){ // 출전할 때 쓸 아이템
   return `<div class="use">${ks.map(k=>`<button data-item="${k}" aria-pressed="${!!use[k]&&save.items[k]>0}" ${save.items[k]?'':'disabled'} aria-label="${ITEMS[k].name}: ${ITEMS[k].desc}"><i class="it ${k}"></i>${ITEMS[k].name}<b>${save.items[k]}</b></button>`).join('')}</div>`;
 }
 function go(i,st){if(depart(i,st,use)){use={};return}tired(()=>st?sideBrief(st):brief(i))}
-function tired(back){const n=save.items.drink;dialog('지쳤어요…',`피로도 ${save.en} / ${enMax()} · 1분에 1씩 회복돼요.\n한 장을 모두 깨면 가득 차요.`,[[n?`식혜 마시기 (${n}개)`:`식혜 사기 · 동전 ${ITEMS.drink.price}`,()=>{if(!n&&!buyItem('drink'))return;drink();renderHome();back()},1,!n&&save.coins<ITEMS.drink.price],['쉬기',closeDlg]])}
+function tired(back){const n=save.items.drink;dialog('지쳤어요…',`피로도 ${save.en} / ${enMax()} · 1분에 1씩 회복돼요.\n한 장을 모두 깨면 가득 차요.`,[[n?`식혜 마시기 (${n}개)`:`식혜 사기 · 동전 ${ITEMS.drink.price}`,()=>{if(!n&&!buyItem('drink'))return;drink();renderHome();back()},1,!n&&save.coins<ITEMS.drink.price],adBtn('energy',ok=>ok?back():tired(back)),['쉬기',closeDlg]])}
 function brief(i){const s=STAGES[i];tickEn();dialog(`${i+1}. ${s.name}`,'',[[`출전 · 피로도 ${enCost(i)}`,()=>go(i),1],['편성 바꾸기',()=>{closeDlg();prep=i;tab='team';renderHome();homeCast();$('scroll').scrollTop=0}],['닫기',closeDlg]],'',matchup(i)+itemRow(()=>brief(i),1))}
 function setDeck(d){save.deck=d;store();renderHome();homeCast()}
 function autoDeck(){ // 방패·값싼 병사를 섞어 고르게 편성
@@ -121,12 +126,23 @@ $('auto').onclick=autoDeck;$('g1').onclick=()=>startDraw(1);$('g10').onclick=()=
 $('view').addEventListener('click',tapDraw);
 $('reset').onclick=()=>dialog('처음부터 할까요?','스테이지, 강화, 뽑은 캐릭터가 모두 지워져요.',[['그대로 두기',()=>{$('over').hidden=true},1],['모두 지우기',()=>{save=fresh();store();muteLabel();closeDlg();renderHome();homeCast()}]]);
 addEventListener('keydown',e=>{if(TK){if((e.key===' '||e.key==='Enter')&&e.target!==$('tskip')){e.preventDefault();if(!e.repeat)nextLine()}else if(e.key==='Escape')endTalk();return}if(D&&(e.key===' '||e.key==='Enter')){e.preventDefault();tapDraw();return}if(!G||G.over||e.repeat)return;const n=+e.key,k=e.key.toLowerCase();
-  if(n>=1&&n<=SLOTS&&G.deck[n-1])spawn(G.deck[n-1]);else if(k==='q')upWallet();else if(k==='w')fireCannon();else if(k==='escape')pause(!paused)});
+  if(n>=1&&n<=SLOTS&&G.deck[n-1])spawn(G.deck[n-1]);else if(k==='q')upWallet();else if(k==='w')fireCannon();else if(k==='escape')pause(!paused);else if(k==='='||k==='+')$('zin').click();else if(k==='-')$('zout').click()});
 let drag=null;
-cvs.onpointerdown=e=>{if(G){drag=e.clientX;cvs.setPointerCapture(e.pointerId)}};
-cvs.onpointermove=e=>{if(drag===null)return;if(Math.abs(e.clientX-drag)>2)camAuto=false;cam-=(e.clientX-drag)*viewW/cvs.clientWidth;drag=e.clientX};
-cvs.onpointerup=cvs.onpointercancel=()=>{drag=null};
-cvs.ondblclick=()=>{camAuto=true};
+const fingers=new Map();let pinch=0;
+const gap=()=>{const [a,b]=[...fingers.values()];return Math.hypot(a.x-b.x,a.y-b.y)||1}, zoomMid=()=>{const [a,b]=[...fingers.values()];return (a.x+b.x)/2-cvs.getBoundingClientRect().left};
+function zoomTo(z,px=cvs.clientWidth/2){ // 손가락(또는 마우스) 밑의 자리를 붙잡은 채 확대·축소
+  z=Math.max(ZMIN,Math.min(ZMAX,z));const f=px/cvs.clientWidth,x=cam+f*viewW;save.zoom=z;resize();if(!camAuto)cam=x-f*viewW;zoomLabel();
+}
+const zoomLabel=()=>{$('zin').disabled=save.zoom>=ZMAX;$('zout').disabled=save.zoom<=ZMIN};
+$('zin').onclick=()=>{zoomTo(save.zoom*1.25);store()};$('zout').onclick=()=>{zoomTo(save.zoom/1.25);store()};
+cvs.addEventListener('wheel',e=>{if(!G)return;e.preventDefault();const r=cvs.getBoundingClientRect();if(Math.abs(e.deltaX)>Math.abs(e.deltaY)&&!e.ctrlKey){camAuto=false;cam+=e.deltaX*viewW/cvs.clientWidth;return}
+  const d=Math.max(-60,Math.min(60,e.deltaY*(e.deltaMode?16:1)));if(save.zoom>1||d<0)camAuto=false;zoomTo(save.zoom*Math.exp(-d*(e.ctrlKey?.01:.003)),e.clientX-r.left)},{passive:false});
+cvs.onpointerdown=e=>{if(!G)return;cvs.setPointerCapture(e.pointerId);fingers.set(e.pointerId,{x:e.clientX,y:e.clientY});drag=fingers.size===1?e.clientX:null;if(fingers.size===2){pinch=gap();camAuto=false}};
+cvs.onpointermove=e=>{const q=fingers.get(e.pointerId);if(!q)return;const m0=fingers.size===2?zoomMid():0;q.x=e.clientX;q.y=e.clientY;
+  if(fingers.size===2){const g=gap(),m=zoomMid();cam-=(m-m0)*viewW/cvs.clientWidth;zoomTo(save.zoom*g/pinch,m);pinch=g;return}
+  if(drag===null)return;if(Math.abs(e.clientX-drag)>2)camAuto=false;cam-=(e.clientX-drag)*viewW/cvs.clientWidth;drag=e.clientX};
+cvs.onpointerup=cvs.onpointercancel=e=>{if(!fingers.delete(e.pointerId))return;if(fingers.size===1)drag=[...fingers.values()][0].x;else{drag=null;store()}};
+cvs.ondblclick=()=>{if(G){camAuto=true;zoomTo(1);store()}};
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause(true)});
 
 const DT=1/60;let last=0,acc=0;

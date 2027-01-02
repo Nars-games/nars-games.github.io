@@ -177,9 +177,9 @@ function setStage(len,th){
 function resize(){
   const w=cvs.clientWidth,h=cvs.clientHeight;if(!w||!h||!R3)return;
   R3.setPixelRatio(Math.min([1,1.3,2][Q],devicePixelRatio||1));R3.setSize(w,h,false);camera.aspect=w/h;
-  viewW=TK?Math.max(6.9,5.6*camera.aspect):Math.max((homeView?10.4:w>h?15:10.4),(homeView?6.9:6.7)*camera.aspect);camera.updateProjectionMatrix();
+  viewW=TK?Math.max(6.9,5.6*camera.aspect):Math.max((homeView?10.4:w>h?15:10.4),(homeView?6.9:6.7)*camera.aspect);if(G&&!TK&&!homeView){viewW/=save.zoom;const k=Math.max(1,1/save.zoom);if(scene.fog){scene.fog.near=34*k;scene.fog.far=75*k}camera.far=80*k}camera.updateProjectionMatrix();
 }
-const t13=Math.tan(13*Math.PI/180)*2;
+const ZMIN=.64,ZMAX=2.4,t13=Math.tan(13*Math.PI/180)*2;
 function placeCamera(dt){
   const h=viewW/camera.aspect,D=h/t13,L=worldLen/U;let cx;
   if(TK)cx=4.65;else if(homeView)cx=3.95+(calm?0:Math.sin(clock*.25)*.35);

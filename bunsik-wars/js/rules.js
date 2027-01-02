@@ -172,6 +172,6 @@ function finish(win){
   if(!win)btn.push(['다시 준비하기',()=>{const i=G.i;goHome();brief(i)},1]);
   btn.push(['나가기',goHome]);
   const all=first&&save.clear===STAGES.length;
-  const g=G;setTimeout(()=>{if(G===g)dialog(win?(all?'분식 세계 평화!':'승리!'):'패배…',
-    `동전 ${coin}개 획득${first?' (첫 클리어 2배)\n뽑기권 3장 획득':''}`+(win?'\n'+shardText(sh):'')+(opened.length?`\n새 분식 합류: ${opened.map(k=>ALLIES[k].name).join(', ')}`:'')+(rc?`\n${GRADE[rc[0]]} 레시피 발견${rc[1]?'!':' (이미 있어요)'}`:'')+(full?'\n한 장을 모두 깨서 피로도가 가득 찼어요!':'')+(win?'':`\n피로도 ${G.back||0}을 돌려받았어요.`)+(win?'':'\n적의 종류에 맞춰 편성을 바꿔 보세요.'),btn)},1300);
+  const g=G;setTimeout(()=>{if(G===g)winDialog(win?(all?'분식 세계 평화!':'승리!'):'패배…',
+    `동전 ${coin}개 획득${first?' (첫 클리어 2배)\n뽑기권 3장 획득':''}`+(win?'\n'+shardText(sh):'')+(opened.length?`\n새 분식 합류: ${opened.map(k=>ALLIES[k].name).join(', ')}`:'')+(rc?`\n${GRADE[rc[0]]} 레시피 발견${rc[1]?'!':' (이미 있어요)'}`:'')+(full?'\n한 장을 모두 깨서 피로도가 가득 찼어요!':'')+(win?'':`\n피로도 ${G.back||0}을 돌려받았어요.`)+(win?'':'\n적의 종류에 맞춰 편성을 바꿔 보세요.'),btn,win?coin:0)},1300);
 }

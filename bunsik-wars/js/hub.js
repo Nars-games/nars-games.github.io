@@ -43,7 +43,7 @@ const ACT={
   foe(b){const k=b.dataset.k,d=ENEMIES[k],r=(a,c)=>`<li><span>${a}</span><b>${c}</b></li>`;dialog(d.name,d.tip||'',[['닫기',closeDlg,1]],`<div class="dt" style="--c:${TYPES[d.ty][1]}"><div>${pic(k)}</div></div>`,`<div class="fx"><span>${TYPES[d.ty][0]}</span>${d.boss?'<span>보스</span>':''}${fxText(d).map(t=>`<span>${t}</span>`).join('')}</div><ul class="stat">${r('체력',d.hp)+r('공격력',d.atk)+r('사거리',d.range)+r('물리친 수',save.seen[k])}</ul>`)}
 };
 $('p-hub').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;if(b.dataset.page!==undefined)openHub(b.dataset.page);else ACT[b.dataset.do]?.(b)};
-$('en').onclick=()=>{tickEn();dialog('피로도',`${save.en} / ${enMax()}\n`+(save.en<enMax()?`${enLeft()}초 뒤에 1 회복돼요.`:'가득 찼어요!')+'\n출전할 때 쓰고, 지면 절반을 돌려받아요.\n스토리는 피로도가 들지 않아요.',[[`식혜 마시기 (${save.items.drink}개)`,()=>{if(drink()){sfx.up();closeDlg();renderHome()}},1,!save.items.drink],['닫기',closeDlg]])};
+$('en').onclick=()=>{tickEn();dialog('피로도',`${save.en} / ${enMax()}\n`+(save.en<enMax()?`${enLeft()}초 뒤에 1 회복돼요.`:'가득 찼어요!')+'\n출전할 때 쓰고, 지면 절반을 돌려받아요.\n스토리는 피로도가 들지 않아요.',[[`식혜 마시기 (${save.items.drink}개)`,()=>{if(drink()){sfx.up();closeDlg();renderHome()}},1,!save.items.drink],adBtn('energy',()=>$('en').onclick()),['닫기',closeDlg]])};
 function tickHub(dt){ // 홈에서 1초마다 시간 표시를 고친다
   if(G||(hubT+=dt)<1)return;hubT=0;const a=save.en;tickEn();if(a!==save.en){setText($('en'),`${save.en}/${enMax()}`);store()}
   $('t-hub').classList.toggle('dot',hubNews());if(tab==='hub'&&hub==='trip'&&save.trip){const s=Math.ceil((save.trip.at-now())/1000);if(s<=0){if($('tripT'))renderHub()}else if($('tripT'))setText($('tripT'),clockText(s))}

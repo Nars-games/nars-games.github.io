@@ -123,6 +123,9 @@ button.tile:active:not(:disabled),button.slot:active{box-shadow:none}
 @media(max-width:560px),(max-aspect-ratio:1/1){#cash{position:absolute;right:14px;top:-50px;background:#fff6e2;border-radius:20px;padding:6px 14px}#bar [role=tab]{flex:1;padding:9px 4px}}
 @media(max-width:700px){#panel{grid-template-columns:1fr 1fr;gap:9px}#deck{grid-column:1/-1;grid-row:1;grid-template-columns:repeat(4,minmax(0,1fr))}.unit{height:88px}.unit img{height:70px;width:70px}.side{height:54px;display:flex;align-items:center;justify-content:center;gap:9px}#hud{grid-template-columns:1fr 1fr}#sname{display:none}#ctl{grid-column:2}}
 @media(max-height:440px) and (min-width:560px){#panel{grid-template-columns:84px 1fr 84px;padding-top:8px;gap:8px}#deck{grid-column:auto;grid-template-columns:repeat(var(--n),minmax(0,110px))}.unit,.side{height:66px}.side{display:block;font-size:14px}.side b{font-size:17px}.unit img{height:50px;width:50px}.unit span{font-size:14px;line-height:18px}}
+#zoom{position:absolute;right:max(10px,env(safe-area-inset-right));bottom:12px;display:flex;flex-direction:column;gap:7px;z-index:2}#zoom button{width:44px;height:44px;min-height:0;border-radius:50%;padding:0;font-size:27px;line-height:1}#zoom button:disabled{opacity:.5}
+#gad{display:block;width:100%;margin:0 0 10px;min-height:44px;padding:8px;font-size:16px;background:#f7e5c0;box-shadow:none;color:#84583a}#gad:disabled{opacity:.55}
+#ad{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:10px;padding:64px 20px 24px;color:#fff;background:radial-gradient(circle at 50% 42%,#ffffff66,transparent 46%),var(--c)}#ad[hidden]{display:none}#ad div{width:min(46vmin,260px);aspect-ratio:1;border-radius:50%;background:#fff6e2;display:grid;place-items:center}#ad img{width:84%;height:84%;object-fit:contain}#ad h2{margin:6px 0 0;font-weight:400;font-size:clamp(25px,7vmin,42px);-webkit-text-stroke:.2em var(--ink);paint-order:stroke fill}#ad p{margin:0;font-size:17px;background:#3d1f16;border-radius:14px;padding:6px 14px}#ad b{font-weight:400;font-size:16px;color:#3d1f16;background:#ffe17a;border-radius:14px;padding:5px 14px}#ad small{position:absolute;left:14px;top:max(14px,env(safe-area-inset-top));font-size:14px;background:#3d1f16;border-radius:8px;padding:4px 10px}#adx{color:var(--ink);position:absolute;right:14px;top:max(12px,env(safe-area-inset-top));min-height:44px;padding:8px 16px;font-size:16px}
 #banner{position:absolute;left:0;right:0;top:34%;text-align:center;font-size:clamp(30px,7.5vmin,58px);line-height:1.1;color:#ffe45c;-webkit-text-stroke:.2em #57216e;paint-order:stroke fill;pointer-events:none}#banner small{display:block;font-size:.5em;color:#fff;margin-top:.3em}#banner.go{background:none;box-shadow:none;animation:boss 2.2s both}
 @keyframes boss{0%{transform:scale(2.4);opacity:0}14%{transform:scale(1);opacity:1}82%{transform:scale(1);opacity:1}to{transform:scale(1.15);opacity:0}}
 #over{position:fixed;inset:0;background:#4b1a0c99;display:grid;place-items:center;padding:16px;z-index:5}
@@ -145,13 +148,15 @@ button.tile:active:not(:disabled),button.slot:active{box-shadow:none}
     </div>
     <button id="skip" hidden>건너뛰기</button><div id="reveal" aria-live="polite" hidden><span id="rr"></span><span id="rn"></span><span id="rx"></span><span id="rd"></span><span id="rc"></span></div>
     <div id="talk" hidden><div id="tbox"><span id="tname"></span><div id="tpic"></div><p id="ttext" aria-live="polite"><span id="tshow"></span><span id="trest"></span></p><div id="tfoot"><span id="tcount"></span><button id="tnext">다음</button></div></div><button id="tskip">건너뛰기</button></div>
+    <div id="zoom" class="b"><button id="zin" aria-label="확대">+</button><button id="zout" aria-label="축소">−</button></div>
     <div id="banner" hidden>대왕 곰팡이 등장!</div>
   </div>
   <div id="sheet" class="h"><div id="bar" role="tablist"><button role="tab" id="t-stage" aria-controls="p-stage">스테이지</button><button role="tab" id="t-gacha" aria-controls="p-gacha">뽑기</button><button role="tab" id="t-team" aria-controls="p-team">캐릭터</button><button role="tab" id="t-hub" aria-controls="p-hub">모험</button><div id="cash"><button class="coin en" id="en" aria-label="피로도"></button><span class="coin tk" aria-label="뽑기권" id="tix"></span><span class="coin" aria-label="동전" id="coins"></span></div></div>
-    <div id="scroll"><div id="p-stage" role="tabpanel"></div><div id="p-gacha" role="tabpanel"><div class="pulls"><button id="g1" class="go"></button><button id="g10"></button></div><p id="pity"></p><ul id="rates"></ul><p>10회 뽑기는 SR 이상이 꼭 1장 나와요. 같은 캐릭터가 나오면 합체해서 능력치가 7%씩 올라가요(최대 +10).</p><p>뽑기권은 스테이지를 처음 깰 때마다 3장씩 받고, 없으면 1회에 동전 200개로 뽑아요. <span id="have"></span></p></div>
+    <div id="scroll"><div id="p-stage" role="tabpanel"></div><div id="p-gacha" role="tabpanel"><div class="pulls"><button id="g1" class="go"></button><button id="g10"></button></div><button id="gad"></button><p id="pity"></p><ul id="rates"></ul><p>10회 뽑기는 SR 이상이 꼭 1장 나와요. 같은 캐릭터가 나오면 합체해서 능력치가 7%씩 올라가요(최대 +10).</p><p>뽑기권은 스테이지를 처음 깰 때마다 3장씩 받고, 없으면 1회에 동전 200개로 뽑아요. <span id="have"></span></p></div>
     <div id="p-hub" role="tabpanel"></div><div id="p-team" role="tabpanel"><div class="row"><span id="slotn"></span><button id="auto" class="go">자동 편성</button></div><ul id="shards"></ul><div id="prep" hidden></div><div id="slots"></div><div id="combo"></div><div id="pick"></div><div id="all"></div></div><button id="reset">처음부터 다시 하기</button></div></div>
   <div id="panel" class="b"><button class="side" id="wallet"><span id="wl"></span><b id="wc"></b></button><div id="deck"></div><button class="side" id="cannon"><span>국물 대포</span><b id="cc"></b><i></i></button></div>
 </div>
+<div id="ad" role="dialog" aria-modal="true" aria-label="광고" hidden></div>
 <div id="over" role="dialog" aria-modal="true" aria-labelledby="ot" hidden><div><div id="ox"></div><h2 id="ot"></h2><p id="op"></p><div id="oy"></div><div id="ob"></div></div></div>
 <script src="lib/three.min.js"></script>
 <script src="js/units.js"></script>
@@ -159,6 +164,7 @@ button.tile:active:not(:disabled),button.slot:active{box-shadow:none}
 <script src="js/evolve.js"></script>
 <script src="js/live.js"></script>
 <script src="js/rules.js"></script>
+<script src="js/ads.js"></script>
 <script src="js/art.js"></script>
 <script src="js/art2.js"></script>
 <script src="js/art3.js"></script>

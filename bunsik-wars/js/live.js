@@ -1,8 +1,8 @@
 'use strict';
 /* ───────── 즐길 거리의 규칙: 피로도, 콤보, 레시피, 요일, 탑, 수련, 원정, 미션, 상점 ───────── */
-const liveFresh=()=>({en:100,enAt:0,items:{drink:2,radar:1,purse:1,charge:1},tr:{},seen:{},tower:0,dojo:0,dojoGot:0,trip:null,login:0,loginDay:'',day:'',plays:0,dm:{win:0,draw:0,kill:0,got:[]}});
+const liveFresh=()=>({en:100,enAt:0,items:{drink:2,radar:1,purse:1,charge:1},tr:{},seen:{},tower:0,dojo:0,dojoGot:0,trip:null,login:0,loginDay:'',day:'',ads:{},zoom:1,plays:0,dm:{win:0,draw:0,kill:0,got:[]}});
 const now=()=>Date.now(), today=()=>{const d=new Date();return `${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`};
-function newDay(){if(save.day===today())return;save.day=today();save.plays=0;save.dm={win:0,draw:0,kill:0,got:[]};store()}
+function newDay(){if(save.day===today())return;save.day=today();save.plays=0;save.ads={};save.dm={win:0,draw:0,kill:0,got:[]};store()}
 
 /* 피로도: 1분에 1씩 회복. 지면 절반을 돌려받고, 한 장을 다 깨면 가득 찬다 */
 const EN_SEC=60, enMax=()=>100+save.clear, enCost=i=>6+(i/8|0);
@@ -95,5 +95,5 @@ function finishSide(win){
   else if(s.kind==='day'){const q=dayGift(s.w,s.lv);save.plays++;give(q);title='승리!';text=giftText(q)}
   else{const first=s.floor===save.tower+1,q=towerGift(s.floor);if(first){save.tower++;give(q)}title=first&&s.floor===FLOORS?'꼭대기 정복!':`${s.floor}층 돌파!`;text=first?giftText(q):'이미 받은 보상이에요.'}
   store();win?sfx.win():sfx.lose();const page=s.kind;
-  setTimeout(()=>{if(G===g)dialog(title,text,[['돌아가기',()=>{goHome();openHub(page)},1]])},1300);
+  setTimeout(()=>{if(G===g){const bk=['돌아가기',()=>{goHome();openHub(page)},1];winDialog(title,text,[bk],page==='dojo'?dojoCoins(dojoScore()):0)}},1300);
 }
