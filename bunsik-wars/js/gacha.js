@@ -14,7 +14,7 @@ function pull(n){ // 결과는 연출 전에 바로 저장한다
     if(r==='L')save.pity=0;
     const p=pool(r);out.push({r,...gain(p[Math.random()*p.length|0])});
   }
-  store();return out;
+  newDay();save.dm.draw+=n;store();return out;
 }
 
 /* ───────── 뽑기 무대 ───────── */

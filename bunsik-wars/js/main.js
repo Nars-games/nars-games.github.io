@@ -34,13 +34,13 @@ function pause(on){
   if(!G||G.over||paused===on)return;paused=on;$('pause').classList.toggle('on',on);
   if(on)dialog('잠깐 쉬는 중',G.s.name,[['계속하기',()=>pause(false),1],['포기하기',()=>{paused=false;$('over').hidden=true;finish(false)}]]);else $('over').hidden=true;
 }
-const TABS=['stage','gacha','team'];
+const TABS=['stage','gacha','team','hub'];
 function tile(k,cls=''){ // 캐릭터 카드
   const d=unlocked(k)?mine(k):ALLIES[k],ok=unlocked(k),p=save.own[k];
   return `<button class="tile ${ok?'':'locked'} ${cls}" data-k="${k}" style="--c:${RARC[d.rar]}" aria-label="${d.rar} ${ok?d.name:'아직 없는 분식'}"><u>${d.rar}</u>${save.deck.includes(k)?'<em>출전</em>':''}${tyTags(d)}${pic(d.key||k)}${canEvolve(k)?'<q>진화!</q>':''}<b>${ok?d.name:'???'}</b><s>${ok?`Lv.${lvOf(k)}${p?` +${p}`:''}`:'미획득'}</s></button>`;
 }
 function renderHome(){
-  $('coins').textContent=save.coins<1e5?save.coins:`${(Math.floor(save.coins/1e3)/10).toFixed(1)}만`;$('tix').textContent=save.tix;document.body.classList.toggle('tab-gacha',tab==='gacha');
+  $('coins').textContent=save.coins<1e5?save.coins:`${(Math.floor(save.coins/1e3)/10).toFixed(1)}만`;$('tix').textContent=save.tix;tickEn();$('en').textContent=`${save.en}/${enMax()}`;$('t-hub').classList.toggle('dot',hubNews());document.body.classList.toggle('tab-gacha',tab==='gacha');
   for(const t of TABS){$('t-'+t).setAttribute('aria-selected',t===tab);$('p-'+t).hidden=t!==tab}
   $('reset').hidden=tab!=='stage';
   if(tab==='stage'){
@@ -51,14 +51,16 @@ function renderHome(){
     const h=document.createElement('h2');h.textContent=CHAPS[chap];
     $('p-stage').replaceChildren(nav,h,...STAGES.slice(chap*8,chap*8+8).map((s,j)=>{const i=chap*8+j,b=document.createElement('button'),th=themeOf(i),st=i<save.clear?'done':i===save.clear?'next':'lock';b.className='stage '+st;b.disabled=st==='lock';
       b.innerHTML=`<em style="background:${th.wall}">${i+1}</em><b>${s.name}</b><span>${st==='done'?'클리어 · 동전 '+s.win:st==='next'?`동전 ${s.win*2} · 뽑기권 3`:'잠김'}</span><p>${s.sp.map(([t])=>pic(t)).join('')}</p>`;b.onclick=()=>brief(i);return b}));
+  }else if(tab==='hub'){renderHub()
   }else if(tab==='gacha'){
     for(const n of [1,10]){const c=price(n),b=$('g'+n);b.disabled=!c.tix&&c.coins>save.coins;b.innerHTML=`${n}회 뽑기<small>${c.tix?`뽑기권 ${n}장`:`동전 ${c.coins}`}</small>`}
     $('pity').textContent=`L 등급 확정까지 ${PITY-save.pity}회`;
     $('rates').innerHTML=RARS.map(r=>`<li style="--c:${RARC[r]}"><u>${r}</u>${RATE[r]}%</li>`).join('');
     const n=Object.keys(save.own).length;$('have').textContent=`도감 ${n} / ${KEYS.length}`;
   }else{
-    const pr=$('prep');pr.hidden=prep<0;
-    if(prep>=0){const T=typesIn(foesOf(prep)),b=document.createElement('button');b.className='go';b.textContent='준비 완료';b.onclick=()=>{const i=prep;tab='stage';chap=i/8|0;renderHome();brief(i)};pr.innerHTML=`<span>${prep+1}번 적</span>${T.map(t=>tyTag(t)).join('')}`;pr.append(b)}
+    const pr=$('prep');pr.hidden=prep===-1;
+    if(prep!==-1){const sd=prep.kind&&prep,T=typesIn(sd?[...new Set(sd.sp.map(s=>s[0]))]:foesOf(prep)),b=document.createElement('button');b.className='go';b.textContent='준비 완료';b.onclick=()=>{if(sd){openHub(sd.kind);prep=-1;sideBrief(sd);return}const i=prep;tab='stage';chap=i/8|0;renderHome();brief(i)};pr.innerHTML=`<span>${sd?sd.name+(sd.rule===undefined?'':' · '+RULES[sd.rule][0]):prep+1+'번 적'}</span>${T.map(t=>tyTag(t)).join('')}`;pr.append(b)}
+    const cb=combosIn(save.deck);$('combo').innerHTML=(cb.length?cb.map(c=>`<span>${c.name}<small>${bonusText(c.k,c.v)}</small></span>`).join(''):'<em>함께 출전하면 힘이 나는 짝꿍이 있어요</em>')+'<button>콤보 보기</button>';$('combo').lastChild.onclick=comboList;
     $('pick').replaceChildren(...['',...Object.keys(TYPES)].map(t=>{const b=document.createElement('button');b.textContent=t?TYPES[t][0]:'전체';if(t)b.style.setProperty('--t',TYPES[t][1]);b.setAttribute('aria-pressed',t===only);b.onclick=()=>{only=t;renderHome()};return b}));
     const own=KEYS.filter(unlocked).reverse(),no=KEYS.filter(k=>!unlocked(k)).reverse(),rk=k=>-RARS.indexOf(ALLIES[k].rar);own.sort((a,b)=>rk(a)-rk(b));no.sort((a,b)=>rk(a)-rk(b));
     $('slotn').textContent=`출전 편성 ${save.deck.length} / ${SLOTS}`;
@@ -71,13 +73,20 @@ function renderHome(){
 // 출전 준비: 적의 종류와 내 편성의 상성을 미리 보여 준다
 const foesOf=i=>STAGES[i].sp.map(s=>s[0]), typesIn=ks=>[...new Set(ks.map(k=>ENEMIES[k].ty))];
 const foeRow=ks=>`<h3>나오는 적</h3><ul>${[...new Set(ks)].map(t=>{const d=ENEMIES[t];return `<li class="${d.boss?'boss':''}">${pic(t)}${tyTag(d.ty)}<b>${d.boss?'보스':d.name}</b></li>`}).join('')}</ul>`;
-function matchup(i){
-  const F=foesOf(i),T=typesIn(F),fit=k=>T.some(t=>hasEdge(mine(k),t)),n=save.deck.filter(fit).length;
+function matchup(i,F=foesOf(i)){
+  const cb=combosIn(save.deck),T=typesIn(F),fit=k=>T.some(t=>hasEdge(mine(k),t)),n=save.deck.filter(fit).length;
   return `<div class="vs">${foeRow(F)}
   <h3>내 편성 <small>특효 ${n}명</small></h3><ul class="mine">${save.deck.map(k=>`<li class="${fit(k)?'':'off'}">${pic(look(k))}${tyTags(mine(k))}</li>`).join('')}</ul>
-  <p>같은 종류의 특효 캐릭터는 피해를 크게 주고 훨씬 덜 받아요. 특효가 아니면 공격이 약해져요.</p></div>`;
+  <p>같은 종류의 특효 캐릭터는 피해를 크게 주고 훨씬 덜 받아요. 특효가 아니면 공격이 약해져요.</p>${cb.length?`<div class="fx">${cb.map(c=>`<span>${c.name} · ${bonusText(c.k,c.v)}</span>`).join('')}</div>`:''}</div>`;
 }
-function brief(i){const s=STAGES[i];dialog(`${i+1}. ${s.name}`,'',[['출전',()=>start(i),1],['편성 바꾸기',()=>{closeDlg();prep=i;tab='team';renderHome();homeCast();$('scroll').scrollTop=0}],['닫기',closeDlg]],'',matchup(i))}
+let use={};
+function itemRow(redo,radar){ // 출전할 때 쓸 아이템
+  const ks=['purse','charge',...(radar?['radar']:[])];setTimeout(()=>{for(const b of $('oy').querySelectorAll('[data-item]'))b.onclick=()=>{use[b.dataset.item]=!use[b.dataset.item];redo()}});
+  return `<div class="use">${ks.map(k=>`<button data-item="${k}" aria-pressed="${!!use[k]&&save.items[k]>0}" ${save.items[k]?'':'disabled'} aria-label="${ITEMS[k].name}: ${ITEMS[k].desc}"><i class="it ${k}"></i>${ITEMS[k].name}<b>${save.items[k]}</b></button>`).join('')}</div>`;
+}
+function go(i,st){if(depart(i,st,use)){use={};return}tired(()=>st?sideBrief(st):brief(i))}
+function tired(back){const n=save.items.drink;dialog('지쳤어요…',`피로도 ${save.en} / ${enMax()} · 1분에 1씩 회복돼요.\n한 장을 모두 깨면 가득 차요.`,[[n?`식혜 마시기 (${n}개)`:`식혜 사기 · 동전 ${ITEMS.drink.price}`,()=>{if(!n&&!buyItem('drink'))return;drink();renderHome();back()},1,!n&&save.coins<ITEMS.drink.price],['쉬기',closeDlg]])}
+function brief(i){const s=STAGES[i];tickEn();dialog(`${i+1}. ${s.name}`,'',[[`출전 · 피로도 ${enCost(i)}`,()=>go(i),1],['편성 바꾸기',()=>{closeDlg();prep=i;tab='team';renderHome();homeCast();$('scroll').scrollTop=0}],['닫기',closeDlg]],'',matchup(i)+itemRow(()=>brief(i),1))}
 function setDeck(d){save.deck=d;store();renderHome();homeCast()}
 function autoDeck(){ // 방패·값싼 병사를 섞어 고르게 편성
   const own=KEYS.filter(unlocked),val=k=>power(k)*FMUL[formAt(k)]*(RARS.indexOf(ALLIES[k].rar)+1),by=(a,b)=>val(b)-val(a),pick=new Set();
@@ -106,7 +115,7 @@ const muteLabel=()=>{$('mute').classList.toggle('off',save.mute);$('mute').setAt
 $('wallet').onclick=upWallet;$('cannon').onclick=fireCannon;$('pause').onclick=()=>pause(!paused);
 $('speed').onclick=()=>{speed=speed===1?2:1;$('speed').textContent=speed+'배'};
 $('mute').onclick=()=>{save.mute=!save.mute;store();muteLabel()};
-for(const t of TABS)$('t-'+t).onclick=()=>{tab=t;prep=-1;renderHome();$('scroll').scrollTop=0};
+for(const t of TABS)$('t-'+t).onclick=()=>{tab=t;hub='';prep=-1;renderHome();$('scroll').scrollTop=0};
 $('p-team').onclick=e=>{const k=e.target.closest('[data-k]')?.dataset.k;if(k)detail(k)};
 $('auto').onclick=autoDeck;$('g1').onclick=()=>startDraw(1);$('g10').onclick=()=>startDraw(10);$('skip').onclick=e=>{e.stopPropagation();if(D)endDraw()};
 $('view').addEventListener('click',tapDraw);
@@ -124,7 +133,7 @@ const DT=1/60;let last=0,acc=0;
 function frame(now){
   const ms=now-last,el=Math.min(.1,ms/1000);last=now;
   if(G&&!paused){acc+=el*speed;while(acc>=DT){step(DT);acc-=DT}}
-  drawWorld(paused?0:el*(G?speed:1));if(G){hud();storyHud()}tickTalk(el);watchQuality(ms);
+  drawWorld(paused?0:el*(G?speed:1));if(G){hud();storyHud()}tickTalk(el);tickHub(el);watchQuality(ms);
   requestAnimationFrame(frame);
 }
 (async()=>{

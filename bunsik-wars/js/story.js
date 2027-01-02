@@ -115,7 +115,7 @@ function finishStory(win){
 }
 let sayT=0;
 function storyHud(){ // 전투 중 목표와 대사
-  const s=G.s;$('goal').hidden=!s.deck;if(!s.deck){$('say').hidden=true;return}
+  const s=G.s;if(s.kind==='dojo'){$('goal').hidden=false;setText($('goal'),`점수 ${dojoScore()}`);return}$('goal').hidden=!s.deck;if(!s.deck){$('say').hidden=true;return}
   if(s.goal?.[0]==='hold')setText($('goal'),`버티기 ${Math.max(0,Math.ceil(s.goal[1]-G.t))}초`);
   const m=s.mid[G.said||0];if(m&&G.t>=m[0]){G.said=(G.said||0)+1;sayT=G.t+5.5;$('say').innerHTML=`${pic(m[1])}<div><b></b><span></span></div>`;$('say').querySelector('b').textContent=nameOf(m[1]);$('say').querySelector('span').textContent=m[2];$('say').className=m[1] in ALLIES?'us':'foe';$('say').hidden=false}
   if(G.t>sayT||G.over)$('say').hidden=true;
