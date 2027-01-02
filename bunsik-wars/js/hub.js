@@ -28,7 +28,7 @@ const PAGE={
   shop(){return `<ul class="rows">${Object.entries(ITEMS).map(([k,t])=>`<li><i class="it ${k}"></i><div>${t.name} <small>${t.desc} · 가진 개수 ${save.items[k]}</small></div>${k==='drink'?`<button data-do="drink" ${save.items.drink?'':'disabled'}>마시기</button>`:''}<button class="go" data-do="buy" data-k="${k}" ${save.coins<t.price?'disabled':''}>${t.price}</button></li>`).join('')}</ul><p>지갑, 육수, 탐지기는 출전 준비 화면에서 골라 써요.</p>`},
   dex(){return `<div class="dex">${Object.entries(ENEMIES).map(([k,d])=>{const n=save.seen[k]||0;return `<button class="${n?'':'no'}" data-do="foe" data-k="${k}" ${n?'':'disabled'}>${pic(k)}${n?tyTag(d.ty):''}${n?d.name:'???'}<small>${n?n+'마리':''}</small></button>`}).join('')}</div>`}
 };
-function renderHub(){newDay();$('p-hub').innerHTML=(hub?`<h2><button data-page="">뒤로</button>${HUBS[hub][0]}</h2>`:'')+PAGE[hub]()}
+function renderHub(){newDay();$('p-hub').innerHTML=(hub?`<h2 class="bk"><button data-page=""><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4l-8 8 8 8"/></svg>뒤로</button>${HUBS[hub][0]}</h2>`:'')+PAGE[hub]()}
 function sideBrief(st){ // 요일·탑·수련 출전 준비
   tickEn();const bad=st.rule!==undefined&&!RULES[st.rule][1](save.deck);
   dialog(st.name,'',[[bad?'편성 조건이 맞지 않아요':`출전 · 피로도 ${costOf(-1,st)}`,()=>go(-1,st),1,bad],['편성 바꾸기',()=>{closeDlg();prep=st;tab='team';renderHome();homeCast();$('scroll').scrollTop=0}],['닫기',closeDlg]],'',

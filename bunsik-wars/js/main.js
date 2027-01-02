@@ -27,7 +27,8 @@ function hud(){
 function dialog(t,p,btns,html='',more=''){
   $('ox').innerHTML=html;$('oy').innerHTML=more;$('ot').textContent=t;$('op').textContent=p;$('op').hidden=!p;
   $('ob').replaceChildren(...btns.map(([s,f,go,off])=>{const b=document.createElement('button');b.textContent=s;b.onclick=f;b.className=go?'go':'';b.disabled=!!off;return b}));
-  $('over').hidden=false;$('ob').firstChild.focus({preventScroll:true});
+  const cl=btns.find(b=>/^(닫기|쉬기)$/.test(b[0]));$('oc').hidden=!cl;$('oc').onclick=cl?cl[1]:null;
+  $('over').hidden=false;$('over').firstElementChild.scrollTop=0;$('ob').firstChild.focus({preventScroll:true});
 }
 const adBtn=(k,after)=>[`광고 보고 ${ADPLACE[k].name} (${adLeft(k)})`,()=>watchAd(k,ok=>{if(ok)sfx.up();renderHome();after(ok)}),0,adLeft(k)<=0];
 function winDialog(t,p,btns,coin){ // 이긴 뒤: 원하면 광고를 보고 동전을 한 번 더
