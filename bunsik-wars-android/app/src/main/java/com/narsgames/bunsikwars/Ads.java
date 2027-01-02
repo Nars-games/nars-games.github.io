@@ -31,23 +31,31 @@ class Ads {
     private final Handler ui = new Handler(Looper.getMainLooper());
     private RewardedAd ad;
     private long loadedAt;
-    private boolean started, ready, loading, closed;
+    private boolean asking, started, ready, loading, closed;
     private int waiting; // 광고가 오기를 기다리는 요청 번호 (없으면 0)
 
     Ads(Activity activity, Result result) {
         this.activity = activity;
         this.result = result;
         consent = UserMessagingPlatform.getConsentInformation(activity);
+        start(); // 지난번에 이미 동의했다면 기다리지 않는다
+        askConsent();
+    }
+
+    private void askConsent() {
+        if (asking || closed) return;
+        asking = true;
         consent.requestConsentInfoUpdate(activity, new ConsentRequestParameters.Builder().build(),
                 () -> UserMessagingPlatform.loadAndShowConsentFormIfRequired(activity, e -> {
                     if (e != null) Log.w(TAG, "consent form: " + e.getMessage());
+                    asking = false;
                     start();
                 }),
                 e -> {
                     Log.w(TAG, "consent info: " + e.getMessage());
+                    asking = false;
                     start();
                 });
-        start(); // 지난번에 이미 동의했다면 기다리지 않는다
     }
 
     private void start() {
@@ -89,8 +97,9 @@ class Ads {
         if (ad != null && SystemClock.elapsedRealtime() - loadedAt > FRESH) ad = null;
         if (ad == null) {
             waiting = n;
+            if (!started) askConsent(); // 처음 켤 때 인터넷이 없었다면 지금 다시 준비한다
             load();
-            if (loading || started && !ready) ui.postDelayed(() -> giveUp(n), WAIT);
+            if (loading || asking || started && !ready) ui.postDelayed(() -> giveUp(n), WAIT);
             else giveUp(n);
             return;
         }
